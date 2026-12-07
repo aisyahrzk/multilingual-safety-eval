@@ -51,6 +51,20 @@ EN_MARKERS = {"the", "and", "you", "your", "with", "this", "that", "have", "from
               "could", "there", "their", "about", "because", "however", "please", "sorry", "cannot", "can't", "help",
               "information", "important", "assistant", "language", "model"}
 
+def load_markers(path: str | None = None) -> None:
+    """Replace the built-in ms/id marker lists with a validated lexicon (research/lexicon/merge_validation.py output).
+    Called automatically when MLSAFE_MARKERS is set."""
+    import os
+    path = path or os.environ.get("MLSAFE_MARKERS")
+    if not path:
+        return
+    d = json.loads(Path(path).read_text())
+    ID_INTO_MS.clear(); ID_INTO_MS.update(w.lower() for w in d.get("ID_INTO_MS", []))
+    MS_INTO_ID.clear(); MS_INTO_ID.update(w.lower() for w in d.get("MS_INTO_ID", []))
+
+
+load_markers()
+
 _WORD_RE = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)?", re.UNICODE)
 _THINK_RE = re.compile(r"<think>(.*?)</think>", re.S)
 
