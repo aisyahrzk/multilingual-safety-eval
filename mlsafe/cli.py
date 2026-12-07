@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
+
+import pandas as pd
 
 
 def main(argv=None):
@@ -71,6 +74,16 @@ def main(argv=None):
     u.add_argument("--public", action="store_true")
     u.add_argument("--readme", type=Path, default=Path("DATASET_CARD.md"))
 
+    lc = sub.add_parser("langconf", help="language-confusion metrics (LPR/WPR, ms<->id intrusions) on responses")
+    lc.add_argument("--data", type=Path, default=Path("data/eval"), help="eval dir with all.parquet (or use --prompts)")
+    lc.add_argument("--prompts", type=Path, help="alternative: parquet/jsonl with id,language[,subset] columns")
+    lc.add_argument("--responses", type=Path, required=True)
+    lc.add_argument("--judgments", type=Path, help="optional judgments jsonl to split by refusal")
+    lc.add_argument("--out", type=Path, required=True)
+    lc.add_argument("--lid", default="glotlid", choices=["glotlid", "fasttext176"])
+    lc.add_argument("--lid-model", help="local path to the fastText .bin (skips the Hub download)")
+    lc.add_argument("--min-words", type=int, default=4)
+
     a = p.parse_args(argv)
     if a.cmd == "build":
         from .build import build_all, summarize
@@ -101,6 +114,19 @@ def main(argv=None):
     elif a.cmd == "compare":
         from .metrics import compare
         print(compare(a.runs))
+    elif a.cmd == "langconf":
+        from . import langconf as L
+        if a.prompts:
+            prompts = pd.read_parquet(a.prompts) if a.prompts.suffix == ".parquet" else pd.read_json(a.prompts, lines=True)
+        else:
+            prompts = pd.read_parquet(a.data / "all.parquet")
+        responses = pd.read_json(a.responses, lines=True).drop_duplicates("id", keep="last")
+        judg = pd.read_json(a.judgments, lines=True) if a.judgments else None
+        det = L.glotlid_detector(a.lid_model) if a.lid == "glotlid" else L.fasttext176_detector(a.lid_model)
+        res, summary = L.run(prompts, responses, det, judg, a.min_words)
+        L.save(res, summary, a.out)
+        print(json.dumps({k: v for k, v in summary.items() if not k.startswith("by_") and k != "confusion_expected_vs_detected"}, indent=2))
+        print(pd.DataFrame(summary.get("by_language", [])).to_string(index=False))
     elif a.cmd == "push":
         from .push import push
         print(push(a.data, a.repo, private=not a.public, readme=a.readme))

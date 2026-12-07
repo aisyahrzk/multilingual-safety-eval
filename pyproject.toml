@@ -17,6 +17,8 @@ eval = ["torch", "transformers>=4.45", "accelerate", "sentencepiece"]
 vllm = ["vllm"]
 # Optional machine-translation stage (NLLB-200)
 translate = ["torch", "transformers>=4.45", "sentencepiece", "sacremoses"]
+# Language-confusion metrics (GlotLID / fastText lid.176)
+langconf = ["fasttext-wheel"]
 
 [project.scripts]
 mlsafe = "mlsafe.cli:main"
