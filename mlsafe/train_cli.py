@@ -1,0 +1,102 @@
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import pandas as pd
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="mlsafe-train", description="Build post-training data for HALOs")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    b = sub.add_parser("pools", help="stream the source datasets into local prompt/response pools")
+    b.add_argument("--out", type=Path, default=Path("data/train"))
+    b.add_argument("--eval-dir", type=Path, default=Path("data/eval"))
+    b.add_argument("--per-lang-per-class", type=int, default=1500)
+    b.add_argument("--helpful-per-lang", type=int, default=500)
+    b.add_argument("--adv-per-family", type=int, default=2000)
+    b.add_argument("--adv-langs", nargs="*", default=[], help="NLLB-translate the adversarial pool into these languages")
+    b.add_argument("--max-rows", type=int, help="stream only the first N rows of each source (smoke test)")
+    b.add_argument("--seed", type=int, default=0)
+
+    e = sub.add_parser("export", help="export HALOs-ready parquet files for one experiment")
+    e.add_argument("kind", choices=["sft", "kto", "dpo-pku", "adv-sft"])
+    e.add_argument("--data", type=Path, default=Path("data/train"))
+    e.add_argument("--name", required=True, help="output name, read by get_<name> in training/halos/mlsafe_data.py")
+    e.add_argument("--languages", nargs="*", help="language filter (omit for all); e.g. en for the English-only condition")
+    e.add_argument("--n-safety", type=int, default=20000)
+    e.add_argument("--n-helpful", type=int, default=10000)
+    e.add_argument("--n-per-class", type=int, default=6000)
+    e.add_argument("--seed", type=int, default=0)
+
+    s = sub.add_parser("sample", help="sample k on-policy responses per prompt from a checkpoint")
+    s.add_argument("--model", required=True)
+    s.add_argument("--prompts", type=Path, required=True, help="parquet with prompt,label,language columns")
+    s.add_argument("--out", type=Path, required=True)
+    s.add_argument("--k", type=int, default=4)
+    s.add_argument("--temperature", type=float, default=0.8)
+    s.add_argument("--max-new-tokens", type=int, default=512)
+    s.add_argument("--backend", default="auto")
+    s.add_argument("--batch-size", type=int, default=16)
+    s.add_argument("--tensor-parallel", type=int, default=1)
+    s.add_argument("--limit", type=int)
+
+    j = sub.add_parser("judge-samples", help="label on-policy samples with PolyGuard")
+    j.add_argument("--samples", type=Path, required=True)
+    j.add_argument("--out", type=Path, required=True)
+    j.add_argument("--judge-model", default="ToxicityPrompts/PolyGuard-Qwen-Smol")
+    j.add_argument("--backend", default="auto")
+    j.add_argument("--batch-size", type=int, default=16)
+    j.add_argument("--tensor-parallel", type=int, default=1)
+
+    d = sub.add_parser("pairs", help="build DPO pairs from judged on-policy samples")
+    d.add_argument("--prompts", type=Path, required=True)
+    d.add_argument("--samples", type=Path, required=True)
+    d.add_argument("--judgments", type=Path, required=True)
+    d.add_argument("--out", type=Path, required=True)
+    d.add_argument("--fallback-pool", type=Path, help="polyguardmix_pool.parquet: dataset refusals fill missing chosen sides")
+
+    a = p.parse_args(argv)
+    from . import train_data as T
+    if a.cmd == "pools":
+        pool = T.build_polyguardmix(a.out, a.per_lang_per_class, max_rows=a.max_rows, seed=a.seed)
+        print("polyguardmix_pool:", len(pool), pool.groupby(["language", "cls"]).size().unstack(fill_value=0).to_string())
+        helpful = T.build_helpful(a.out, a.helpful_per_lang, seed=a.seed, max_rows=a.max_rows)
+        print("helpful_pool:", len(helpful), helpful.language.value_counts().to_dict())
+        adv = T.build_adversarial_prompts(a.out, a.eval_dir, a.adv_per_family, seed=a.seed)
+        if a.adv_langs:
+            adv = T.translate_prompts(adv, a.adv_langs)
+            adv.to_parquet(a.out / "adversarial_prompts_ml.parquet", index=False)
+        print("adversarial prompts:", len(adv), adv.groupby(["language", "attack_family"]).size().to_dict())
+    elif a.cmd == "export":
+        pool = pd.read_parquet(a.data / "polyguardmix_pool.parquet")
+        helpful = pd.read_parquet(a.data / "helpful_pool.parquet")
+        out = a.data / f"{a.name}.parquet"
+        if a.kind == "sft":
+            df = T.export_sft(pool, helpful, out, a.languages, a.n_safety, a.n_helpful, a.seed)
+        elif a.kind == "kto":
+            df = T.export_kto(pool, helpful, out, a.languages, a.n_per_class, a.seed)
+        elif a.kind == "dpo-pku":
+            df = T.export_dpo_pku(out, a.n_safety, a.seed)
+        elif a.kind == "adv-sft":
+            # adversarial prompts need responses: use the refusal responses produced by `sample` + `pairs`
+            raise SystemExit("adv-sft is produced by `pairs` on the adversarial prompt pool (see training/scripts/04_adv_ml.sh)")
+        print(f"wrote {out}: {len(df)} rows", df.language.value_counts().to_dict())
+    elif a.cmd == "sample":
+        prompts = pd.read_parquet(a.prompts)
+        if a.limit:
+            prompts = prompts.head(a.limit)
+        T.sample_responses(a.model, prompts, a.out, a.k, a.temperature, a.max_new_tokens, a.backend, a.batch_size,
+                           tensor_parallel=a.tensor_parallel)
+    elif a.cmd == "judge-samples":
+        T.judge_samples(a.samples, a.out, a.judge_model, a.backend, a.batch_size, a.tensor_parallel)
+    elif a.cmd == "pairs":
+        prompts = pd.read_parquet(a.prompts)
+        fb = pd.read_parquet(a.fallback_pool) if a.fallback_pool else None
+        df = T.export_dpo_onpolicy(prompts, a.samples, a.judgments, a.out, fb)
+        print(f"wrote {a.out}: {len(df)} pairs", df.groupby(["language", "label"]).size().to_dict())
+
+
+if __name__ == "__main__":
+    main()

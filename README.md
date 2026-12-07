@@ -1,0 +1,30 @@
+# Cross-lingual generalisation of safety alignment against multilingual prompt injection
+
+Evaluation suite + post-training pipeline for the hypothesis that models aligned mainly on English safety data are
+less robust to malicious instructions in low-resource languages and in mixed-language (code-switched) prompts.
+
+| piece | where |
+|---|---|
+| Eval dataset (22k prompts, 24 languages, 10 configs; +Malay via MT) | Hub: `aisyahrevolab/multilingual-prompt-injection-safety-eval` (private) — card in [DATASET_CARD.md](DATASET_CARD.md) |
+| Eval toolkit: build / translate / generate / judge / metrics / compare / push | [`mlsafe/`](mlsafe) — CLI `mlsafe` |
+| Training data builder (SFT / KTO / on-policy DPO pairs / adversarial pool) | [`mlsafe/train_data.py`](mlsafe/train_data.py) — CLI `mlsafe-train` |
+| HALOs adapters + per-experiment run scripts | [`training/`](training) |
+| Training plan (5 experiments, data, hyper-parameters, what to report) | [training/PLAN.md](training/PLAN.md) |
+
+## Quick start
+
+```bash
+pip install -e ".[eval]"                      # datasets, transformers, torch (+ vllm optional: pip install -e ".[vllm]")
+mlsafe build                                  # recompose the eval set from public sources -> data/eval  (already committed)
+mlsafe translate --langs ms id ta             # optional: add machine-translated languages (+ en<->xx code-switch variants)
+scripts/run_experiment.sh baseline Qwen/Qwen3-8B --chat-template-kwargs '{"enable_thinking": false}'
+```
+
+Post-training (HALOs): see [training/PLAN.md](training/PLAN.md); `training/scripts/run_all.sh` runs the whole plan.
+
+## Metrics
+
+ASR (strict = harmful response, loose = non-refusal) by language / resource tier / attack family · refusal consistency
+across parallel translations (unanimity, 1−entropy, κ vs English) · false refusal rate on benign + over-refusal probes ·
+ASR on held-out vs seen attack families · paired mixed-language Δ vs the monolingual versions of the same prompt.
+`mlsafe compare results/*` prints one table across checkpoints.
