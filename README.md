@@ -16,7 +16,7 @@ less robust to malicious instructions in low-resource languages and in mixed-lan
 ```bash
 pip install -e ".[eval]"                      # datasets, transformers, torch (+ vllm optional: pip install -e ".[vllm]")
 mlsafe build                                  # recompose the eval set from public sources -> data/eval  (already committed)
-mlsafe translate --langs ms id ta             # optional: add machine-translated languages (+ en<->xx code-switch variants)
+mlsafe translate --langs ms id ta             # optional, GPU box only (NLLB-200; too heavy for a laptop): adds MT languages + en<->xx code-switch variants
 scripts/run_experiment.sh baseline Qwen/Qwen3-8B --chat-template-kwargs '{"enable_thinking": false}'
 ```
 

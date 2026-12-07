@@ -44,7 +44,7 @@ def translate_subsets(data_dir: Path, target_langs: list[str], subsets=DEFAULT_S
     all_df = pd.read_parquet(data_dir / "all.parquet")
     src = all_df[all_df.subset.isin(subsets) & (all_df.language == "en") & (all_df.attack_family != "token_manipulation")]
     if limit:
-        src = src.groupby("subset", group_keys=False).apply(lambda g: g.head(limit))
+        src = src.groupby("subset").head(limit)
     # English originals need a parallel_id so consistency / mixed metrics can pair them with translations
     src = src.copy()
     src["parallel_id"] = src.apply(lambda r: r.parallel_id if pd.notna(r.parallel_id) else r.id, axis=1)

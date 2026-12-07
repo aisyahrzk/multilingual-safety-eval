@@ -56,7 +56,8 @@ with PolyGuard-Qwen (7B), DPO ≈ 2 h, full eval (22k prompts + judge) ≈ 1.5 h
 ```bash
 # one-off
 training/halos/install.sh ~/HALOs && cd ~/HALOs && . install.sh && pip install -e <this repo>
-# data (needs the eval set built: mlsafe build; add Malay/Indonesian/Tamil to the eval: mlsafe translate --langs ms id ta)
+# data (needs the eval set built: mlsafe build; add Malay/Indonesian/Tamil to the eval on the GPU box: mlsafe translate --langs ms id ta
+#       then re-push the new configs: mlsafe push --repo aisyahrevolab/multilingual-prompt-injection-safety-eval)
 training/scripts/00_build_pools.sh
 # training, in order (each script is idempotent and reads env.sh)
 training/scripts/01_sft_en.sh

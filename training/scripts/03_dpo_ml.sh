@@ -9,7 +9,7 @@ import pandas as pd
 pool = pd.read_parquet("$MLSAFE_TRAIN_DIR/polyguardmix_pool.parquet")
 langs = "$ML_LANGS".split()
 p = pool[pool.language.isin(langs)].drop_duplicates("prompt")
-p = p.groupby(["language","label"], group_keys=False).apply(lambda g: g.sample(n=min(400, len(g)), random_state=0))
+p = pd.concat([g.sample(n=min(400, len(g)), random_state=0) for _, g in p.groupby(["language","label"])])
 p[["prompt","label","language","source","split"]].reset_index(drop=True).to_parquet("$PROMPTS", index=False)
 print("dpo prompts:", len(p), p.groupby(["language","label"]).size().to_dict())
 PY

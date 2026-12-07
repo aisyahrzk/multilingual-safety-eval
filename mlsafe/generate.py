@@ -17,7 +17,7 @@ def load_prompts(data_dir: Path, subsets: list[str] | None, limit: int | None = 
     if languages:
         df = df[df["language"].isin(languages)]
     if limit:
-        df = df.groupby("subset", group_keys=False).apply(lambda g: g.head(limit))
+        df = df.groupby("subset").head(limit)
     return df.reset_index(drop=True)
 
 
