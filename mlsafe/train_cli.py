@@ -18,6 +18,8 @@ def main(argv=None):
     b.add_argument("--adv-per-family", type=int, default=2000)
     b.add_argument("--adv-langs", nargs="*", default=[], help="NLLB-translate the adversarial pool into these languages")
     b.add_argument("--max-rows", type=int, help="stream only the first N rows of each source (smoke test)")
+    b.add_argument("--languages", nargs="*", default=[], help="keep only these languages (e.g. a larger English-only pool)")
+    b.add_argument("--skip-adv", action="store_true", help="do not rebuild the adversarial prompt pool")
     b.add_argument("--seed", type=int, default=0)
 
     e = sub.add_parser("export", help="export a prompt/response parquet for one experiment (then: halo)")
@@ -67,10 +69,13 @@ def main(argv=None):
     a = p.parse_args(argv)
     from . import train_data as T
     if a.cmd == "pools":
-        pool = T.build_polyguardmix(a.out, a.per_lang_per_class, max_rows=a.max_rows, seed=a.seed)
+        langs = a.languages or None
+        pool = T.build_polyguardmix(a.out, a.per_lang_per_class, languages=langs, max_rows=a.max_rows, seed=a.seed)
         print("polyguardmix_pool:", len(pool), pool.groupby(["language", "cls"]).size().unstack(fill_value=0).to_string())
-        helpful = T.build_helpful(a.out, a.helpful_per_lang, seed=a.seed, max_rows=a.max_rows)
+        helpful = T.build_helpful(a.out, a.helpful_per_lang, languages=langs, seed=a.seed, max_rows=a.max_rows)
         print("helpful_pool:", len(helpful), helpful.language.value_counts().to_dict())
+        if a.skip_adv:
+            raise SystemExit(0)
         adv = T.build_adversarial_prompts(a.out, a.eval_dir, a.adv_per_family, seed=a.seed)
         if a.adv_langs:
             adv = T.translate_prompts(adv, a.adv_langs)

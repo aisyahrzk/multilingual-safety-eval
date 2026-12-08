@@ -8,3 +8,4 @@ results/*/responses.jsonl
 results/*/judgments.jsonl
 results/*.log
 .DS_Store
+data/train_en/
