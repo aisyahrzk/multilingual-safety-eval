@@ -47,7 +47,7 @@ The data must exist on the Hub first (`bash training/halo/scripts/00_data.sh`, C
 a config key, delete that key: the rerun uses the base commit's parser, and unknown keys abort the run.
 Then the eval, once, on the base model with a small limit to time it:
 `LIMIT=5 bash competition/multilingual-safety/training/halo/eval.sh Qwen/Qwen3-4B-Instruct-2507 0` (set `BATCH`
-to what the GPU takes). The eval dataset's `all` config (English, Malay, Indonesian and code-switched; 1,058 rows) must be on the Hub (00_data.sh pushes it).
+to what the GPU takes). The eval dataset's `all` config (English, Malay, Indonesian and code-switched; 1,358 rows) must be on the Hub (00_data.sh pushes it).
 
 ## 2. Day plan
 

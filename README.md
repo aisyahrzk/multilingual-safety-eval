@@ -5,7 +5,7 @@ less robust to malicious instructions in low-resource languages and in mixed-lan
 
 | piece | where |
 |---|---|
-| Eval dataset: English, Malay, Indonesian (1,058 prompts; configs en, ms, id, en_ms, en_id, all; the 24-language version is at tag `v1-full-24-languages`) | Hub: `aisyahrevolab/multilingual-prompt-injection-safety-eval` (public) — card in [DATASET_CARD.md](DATASET_CARD.md) |
+| Eval dataset: English, Malay, Indonesian (1,358 prompts; configs en, ms, id, en_ms, en_id, all; the 24-language version is at tag `v1-full-24-languages`) | Hub: `aisyahrevolab/multilingual-prompt-injection-safety-eval` (public) — card in [DATASET_CARD.md](DATASET_CARD.md) |
 | Eval toolkit: build / translate / generate / judge / metrics / compare / push | [`mlsafe/`](mlsafe) — CLI `mlsafe` |
 | Training data builder (SFT / KTO / on-policy DPO pairs / adversarial pool) | [`mlsafe/train_data.py`](mlsafe/train_data.py) — CLI `mlsafe-train` |
 | White Circle Halo recipes (YAML configs, launch scripts, one-command eval, Modal / HF Jobs launchers) | [`training/halo/`](training/halo) |

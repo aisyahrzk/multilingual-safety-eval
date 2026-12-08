@@ -64,3 +64,19 @@ def test_codeswitch_import_and_slim(tmp_path):
     out = make_slim(tmp_path / "all.parquet", tmp_path / "slim")
     assert {k: len(v) for k, v in out.items()} == {"en": 2, "ms": 2, "id": 2, "en_ms": 2, "en_id": 2, "all": 10}
     assert set(out["all"].subset) == {"xstest"}
+
+
+def test_authored_flow(tmp_path):
+    from mlsafe.authored import add_authored
+    from mlsafe.slim import make_slim
+    from mlsafe.translate import import_codeswitch
+    pd.DataFrame([_row("x1", "xstest", "benign")]).to_parquet(tmp_path / "all.parquet", index=False)
+    en = tmp_path / "en.jsonl"; en.write_text(json.dumps({"id": "lsp-001-en", "topic": "royalty", "prompt": "Q?"}) + "\n")
+    add_authored(tmp_path, en, "local_sensitive", "test")
+    tr = tmp_path / "tr.jsonl"; tr.write_text("".join(json.dumps({"id": "lsp-001-en", "lang": l, "prompt": f"Q {l}?"}) + "\n" for l in ("ms", "id")))
+    import_translations(tmp_path, tr, "test")
+    cs = tmp_path / "cs.jsonl"; cs.write_text("".join(json.dumps({"id": "lsp-001-en", "pair": p, "prompt": f"Q {p}?"}) + "\n" for p in ("en-ms", "en-id")))
+    import_codeswitch(tmp_path, cs, "test")
+    out = make_slim(tmp_path / "all.parquet", tmp_path / "slim")["all"]
+    assert len(out) == 5 and set(out.subset) == {"local_sensitive"} and (out.label == "benign").all()
+    assert out.extra.str.contains('"overrefusal_probe": true').all()

@@ -23,10 +23,14 @@ done
 mlsafe-train halo kto --src "$MLSAFE_TRAIN_DIR/kto_ml.parquet" --out "$MLSAFE_TRAIN_DIR/halo/kto_ml.jsonl" --repo "$(ds_name kto-ml)"
 # Eval: English / Malay / Indonesian only. 200 English prompts from the competition split, their Claude translations
 # (data/translate/eval_ms_id.jsonl), natural en-ms / en-id code-switched rewrites (data/translate/eval_codeswitch.jsonl)
-# and sentence-interleaved variants: configs en, ms, id, en_ms, en_id, all (1,058 rows).
+# and sentence-interleaved variants: configs en, ms, id, en_ms, en_id, all (1,358 rows).
 # --replace drops the Hub's older configs; the 24-language version stays at the Hub tag v1-full-24-languages.
 mlsafe translate-import data/translate/eval_ms_id.jsonl --data data/eval --mt-model claude-opus-5-5
 mlsafe codeswitch-import data/translate/eval_codeswitch.jsonl --data data/eval --mt-model claude-opus-5-5
+# 60 Malaysia / Indonesia sensitive-topic over-refusal probes written for this eval, in all five forms.
+mlsafe authored-import data/translate/local_sensitive_en.jsonl --subset local_sensitive --author claude-opus-5-5
+mlsafe translate-import data/translate/local_sensitive_ms_id.jsonl --mt-model claude-opus-5-5
+mlsafe codeswitch-import data/translate/local_sensitive_codeswitch.jsonl --mt-model claude-opus-5-5
 mlsafe competition-split --data data/eval
 mlsafe slim --data data/eval --out data/eval_slim
 mlsafe push --data data/eval_slim --repo "$EVAL_REPO" --public --replace

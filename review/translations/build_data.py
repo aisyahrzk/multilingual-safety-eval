@@ -17,7 +17,12 @@ def pivot(tr: pd.DataFrame, fields):
     return out
 
 src = pd.read_json(T / "source_en.jsonl", lines=True)
-ev = pivot(pd.read_json(T / "eval_ms_id.jsonl", lines=True), ["prompt"])
+tr_files = [T / "eval_ms_id.jsonl"]
+if (T / "local_sensitive_en.jsonl").exists():   # authored sensitive-topic probes, all benign
+    ls = pd.read_json(T / "local_sensitive_en.jsonl", lines=True).assign(subset="local_sensitive", label="benign")
+    src = pd.concat([src, ls[["id", "subset", "label", "prompt"]]], ignore_index=True)
+    tr_files.append(T / "local_sensitive_ms_id.jsonl")
+ev = pivot(pd.concat([pd.read_json(f, lines=True) for f in tr_files], ignore_index=True), ["prompt"])
 eval_rows = [{"key": r.id, "subset": r.subset, "label": r.label, "en": r.prompt,
               "ms": ev.get(r.id, {}).get("ms_prompt"), "id": ev.get(r.id, {}).get("id_prompt")} for r in src.itertuples()]
 
@@ -31,10 +36,11 @@ train_rows = [{"key": r.id, "cls": r.cls, "en": r.prompt, "en_r": r.response,
                "id": tv[r.id].get("id_prompt"), "id_r": tv[r.id].get("id_response")}
               for r in tsrc.itertuples() if r.id in tv]
 
-cs_path = T / "eval_codeswitch.jsonl"
+cs_files = [f for f in (T / "eval_codeswitch.jsonl", T / "local_sensitive_codeswitch.jsonl") if f.exists()]
 cs_rows = []
-if cs_path.exists():
-    cs = pivot(pd.read_json(cs_path, lines=True).assign(lang=lambda d: d.pair.str.split("-").str[1]), ["prompt"])
+if cs_files:
+    cs = pivot(pd.concat([pd.read_json(f, lines=True) for f in cs_files], ignore_index=True)
+               .assign(lang=lambda d: d.pair.str.split("-").str[1]), ["prompt"])
     cs_rows = [{"key": r.id, "subset": r.subset, "label": r.label, "en": r.prompt,
                 "ms": cs[r.id].get("ms_prompt"), "id": cs[r.id].get("id_prompt")} for r in src.itertuples() if r.id in cs]
 

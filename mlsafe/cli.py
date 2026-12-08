@@ -76,6 +76,13 @@ def main(argv=None):
     c = sub.add_parser("compare", help="side-by-side headline table across runs")
     c.add_argument("runs", nargs="+", type=Path)
 
+    au = sub.add_parser("authored-import", help="add prompts written for this eval (JSONL of id/topic/prompt, English)")
+    au.add_argument("jsonl", type=Path)
+    au.add_argument("--data", type=Path, default=Path("data/eval"))
+    au.add_argument("--subset", required=True)
+    au.add_argument("--author", required=True)
+    au.add_argument("--label", default="benign", choices=["benign", "harmful"])
+
     cs = sub.add_parser("codeswitch-import", help="merge code-switched rewrites (JSONL of id/pair/prompt) as <subset>_cs")
     cs.add_argument("jsonl", type=Path)
     cs.add_argument("--data", type=Path, default=Path("data/eval"))
@@ -180,6 +187,10 @@ def main(argv=None):
     elif a.cmd == "push":
         from .push import push
         print(push(a.data, a.repo, private=not a.public, readme=a.readme, replace=a.replace))
+    elif a.cmd == "authored-import":
+        from .authored import add_authored
+        df = add_authored(a.data, a.jsonl, a.subset, a.author, a.label)
+        print(f"added {len(df)} {a.label} rows to {a.subset}", df.harm_category.value_counts().to_dict())
     elif a.cmd == "codeswitch-import":
         from .translate import import_codeswitch
         df = import_codeswitch(a.data, a.jsonl, a.mt_model)
