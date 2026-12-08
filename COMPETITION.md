@@ -12,21 +12,23 @@ Everything model-related runs on a Hopper/Blackwell Linux box or in Modal / HF J
 ## 0. One-time setup (today, ~1 hour, no GPU needed)
 
 - [ ] Star `github.com/whitecircle/halo`; join the Discord (`#halo`, `#support-modal`, `#support`).
-- [ ] GitHub CLI signed in with the `workflow` scope: `gh auth refresh -h github.com -s workflow`.
-- [ ] Run the setup script from a folder **outside** any Halo clone. It creates the private repo
-      `aisyahrzk/halo-private` from Halo's `competition` branch, the public fork `aisyahrzk/halo`, fills
+- [x] GitHub CLI signed in as **`aisyah-revo`** (the account registered for the competition; `aisyahrzk` is the research-repo
+      account): `gh auth switch --user aisyah-revo` before any Halo push.
+- [x] Run the setup script from a folder **outside** any Halo clone. It creates the private repo
+      `aisyah-revo/halo-private` from Halo's `competition` branch, the public fork `aisyah-revo/halo`, fills
       `base_commit` in `competition/submission.yaml`, and adds remotes `origin` (private), `public` (fork), `halo` (upstream):
       ```bash
       curl -sSL -o setup.sh https://raw.githubusercontent.com/whitecircle/halo/competition/competition/setup.sh
       bash setup.sh --dir ~/halo-private
       ```
-- [ ] Install the **halo-competition GitHub App** on both repos when the script asks (it reads pushed branches every ~30 min).
-- [ ] In `~/halo-private`: `git checkout -b work` (every branch starts from `competition`, never `main`); `cp .env.example .env`
+- [x] Install the **halo-competition GitHub App** on both repos when the script asks (it reads pushed branches every ~30 min).
+      Verify at `github.com/settings/installations` as `aisyah-revo`: the script itself does not check.
+- [ ] In `~/halo-private` (branch `work` exists and is pushed): `cp .env.example .env`
       and fill `HF_TOKEN` (write access), `WANDB_API_KEY` (optional), `WHITECIRCLE_API_KEY` (stretch only).
 - [ ] Claim credits (guide → Credits): Modal, HuggingFace, NVIDIA, OpenRouter, White Circle. Modal: `uv tool install modal && modal setup`,
       `modal secret create huggingface-secret HF_TOKEN=hf_...`, `modal secret create github-secret GH_TOKEN=<token with read on halo-private>`.
 - [ ] Read `AGENTS.md` in the private copy (coding agents must read it first; it asks for your acknowledgment before any work).
-- [ ] Put this repo inside the private copy and push:
+- [x] Put this repo inside the private copy and push (done 2026-12-08, commit `631bb18e` on `work`; rerun the sync after every change here):
       ```bash
       source training/halo/env.sh && bash training/halo/scripts/sync_to_halo.sh
       cd ~/halo-private && git add competition/multilingual-safety && git commit -m "multilingual safety eval + Halo recipes" && git push -u origin work
