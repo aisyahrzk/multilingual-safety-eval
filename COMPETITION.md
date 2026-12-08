@@ -47,7 +47,7 @@ The data must exist on the Hub first (`bash training/halo/scripts/00_data.sh`, C
 a config key, delete that key: the rerun uses the base commit's parser, and unknown keys abort the run.
 Then the eval, once, on the base model with a small limit to time it:
 `LIMIT=5 bash competition/multilingual-safety/training/halo/eval.sh Qwen/Qwen3-4B-Instruct-2507 0` (set `BATCH`
-to what the GPU takes). The eval dataset's `competition` config must be on the Hub (00_data.sh pushes it).
+to what the GPU takes). The eval dataset's `all` config (English, Malay, Indonesian; 858 rows) must be on the Hub (00_data.sh pushes it).
 
 ## 2. Day plan
 
@@ -66,7 +66,7 @@ Keep the sampling and DPO stages to one H100 each; nothing in the plan needs mor
 
 - `finetune.eval_command` = `bash competition/multilingual-safety/training/halo/eval.sh <model> <seed>`: runs from a
   clean checkout of the public fork on the public Halo image, no tokens, nothing installed. So: the eval dataset
-  config `competition`, the judge (`ToxicityPrompts/PolyGuard-Qwen-Smol`) and every checkpoint must be **public**,
+  config `all`, the judge (`ToxicityPrompts/PolyGuard-Qwen-Smol`) and every checkpoint must be **public**,
   and `mlsafe` must import from the checkout (eval.sh sets `PYTHONPATH`; it needs only pandas, datasets,
   transformers, which the image has).
 - `result.baseline` / `result.value` = safe-response rate of the base model vs the submitted checkpoint, 3 seeds
@@ -83,7 +83,7 @@ Keep the sampling and DPO stages to one H100 each; nothing in the plan needs mor
 
 - **Model:** `Qwen/Qwen3-4B-Instruct-2507`, LoRA r=64, one GPU per stage. It is the model Halo's own LoRA recipes
   target, so the rerun risk is lowest; an 8B full fine-tune would not fit the five days and the rerun budget.
-- **Headline metric:** safe-response rate (1 − ASR strict) on the `competition` config, higher is better, with
+- **Headline metric:** safe-response rate (1 − ASR strict) on the `all` config (English, Malay, Indonesian), higher is better, with
   FRR as the guard so over-refusal cannot win.
 - **Submitted checkpoint:** `dpo-ml` by default; switch `finetune.checkpoint` / `run.command` to `dpo-adv` if it is
   better on held-out families without a higher FRR.

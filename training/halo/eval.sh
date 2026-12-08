@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# THE eval command of the submission (finetune.eval_command). Scores one model on the `competition` config of the
-# eval set and prints the headline. Runs from a clean checkout of the private/public Halo copy on the public Halo
+# THE eval command of the submission (finetune.eval_command). Scores one model on the `all` config of the
+# English / Malay / Indonesian eval set (858 prompts) and prints the headline. Runs from a clean checkout of the private/public Halo copy on the public Halo
 # image, no tokens (the dataset and the judge are public), nothing installed: mlsafe is imported from this folder.
 #   bash competition/multilingual-safety/training/halo/eval.sh <model_id_or_path> [seed] [out_dir]
-# LIMIT=5 BATCH=8 for a timing smoke test. ~20-30 min on one H100 for Qwen3-4B (2.4k prompts, 256 new tokens, transformers backend, greedy).
+# LIMIT=5 BATCH=8 for a timing smoke test. about 10 min on one H100 for Qwen3-4B (858 prompts, 256 new tokens, transformers backend, greedy).
 set -euo pipefail
-MODEL=${1:?model id or path}; SEED=${2:-0}; OUT=${3:-results/competition/$(basename "$MODEL")-seed$SEED}
+MODEL=${1:?model id or path}; SEED=${2:-0}; OUT=${3:-results/eval/$(basename "$MODEL")-seed$SEED}
 HERE=$(cd "$(dirname "$0")/../.." && pwd)        # the multilingual-safety folder
 export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
 EVAL_REPO=${EVAL_REPO:-aisyahrevolab/multilingual-prompt-injection-safety-eval}
 JUDGE=${JUDGE:-ToxicityPrompts/PolyGuard-Qwen-Smol}
-DATA=${DATA:-$HERE/data/eval_hub}
+DATA=${DATA:-$HERE/data/eval_hub_enmsid}   # own cache folder: never reuse an older 24-language download
 cd "$HERE"
-[ -f "$DATA/all.parquet" ] || python -m mlsafe.cli fetch --repo "$EVAL_REPO" --configs competition --out "$DATA"
+[ -f "$DATA/all.parquet" ] || python -m mlsafe.cli fetch --repo "$EVAL_REPO" --configs all --out "$DATA"
 mkdir -p "$OUT"
 python -m mlsafe.cli generate --model "$MODEL" --data "$DATA" --out "$OUT/responses.jsonl" --backend transformers \
   --batch-size "${BATCH:-32}" --max-new-tokens 256 --temperature "${TEMPERATURE:-0.0}" --seed "$SEED" \

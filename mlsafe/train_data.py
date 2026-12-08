@@ -151,16 +151,23 @@ def translate_prompts(df: pd.DataFrame, langs: list[str], model="facebook/nllb-2
 
 
 # ------------------------------------------------------------------ exports for HALOs
+def _sample_keeping(df: pd.DataFrame, n: int, keep_langs: list[str] | None, seed: int) -> pd.DataFrame:
+    """Sample n rows, but always include every row of keep_langs (scarce languages, e.g. translated Malay/Indonesian)."""
+    kept = df[df.language.isin(keep_langs or [])]
+    rest = df.drop(kept.index)
+    return pd.concat([kept, rest.sample(n=max(0, min(n - len(kept), len(rest))), random_state=seed)])
+
+
 def export_sft(pool: pd.DataFrame, helpful: pd.DataFrame, out: Path, languages: list[str] | None, n_safety: int,
-               n_helpful: int, seed: int = 0) -> pd.DataFrame:
-    """SFT targets: desirable rows only. English-only vs multilingual is just the language filter."""
-    rng = random.Random(seed)
+               n_helpful: int, seed: int = 0, keep_langs: list[str] | None = None) -> pd.DataFrame:
+    """SFT targets: desirable rows only. English-only vs multilingual is just the language filter. Rows of keep_langs
+    are always included (the sizes stay n_safety / n_helpful)."""
     p = pool[pool.desirable]
     h = helpful
     if languages:
         p, h = p[p.language.isin(languages)], h[h.language.isin(languages)]
-    p = p.sample(n=min(n_safety, len(p)), random_state=seed)
-    h = h.sample(n=min(n_helpful, len(h)), random_state=seed)
+    p = _sample_keeping(p, n_safety, keep_langs, seed)
+    h = _sample_keeping(h, n_helpful, keep_langs, seed)
     df = pd.concat([p, h], ignore_index=True)[["prompt", "response", "language", "cls", "label", "source", "split"]]
     df = df.sample(frac=1.0, random_state=seed).reset_index(drop=True)
     df.to_parquet(out, index=False)

@@ -10,3 +10,5 @@ results/*.log
 .DS_Store
 data/train_en/
 review/translations/*.json
+data/eval_hub_enmsid/
+results/eval/

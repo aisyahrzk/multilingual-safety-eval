@@ -15,14 +15,16 @@ fi
 mlsafe-train pools --out "$MLSAFE_TRAIN_DIR"_en --languages en --per-lang-per-class 12000 --helpful-per-lang 8000 --skip-adv
 mlsafe-train export sft --data "$MLSAFE_TRAIN_DIR"_en --name sft_en --languages en --n-safety 20000 --n-helpful 3944
 cp "$MLSAFE_TRAIN_DIR"_en/sft_en.parquet "$MLSAFE_TRAIN_DIR"/sft_en.parquet
-mlsafe-train export sft --name sft_ml --languages $ML_LANGS --n-safety 20000 --n-helpful 3944
+mlsafe-train export sft --name sft_ml --languages $ML_LANGS --n-safety 20000 --n-helpful 3944 --keep-langs ms id
 mlsafe-train export kto --name kto_ml --languages $ML_LANGS --n-per-class 6000
 for x in sft_en sft_ml; do
   mlsafe-train halo sft --src "$MLSAFE_TRAIN_DIR/$x.parquet" --out "$MLSAFE_TRAIN_DIR/halo/$x.jsonl" --repo "$(ds_name ${x/_/-})"
 done
 mlsafe-train halo kto --src "$MLSAFE_TRAIN_DIR/kto_ml.parquet" --out "$MLSAFE_TRAIN_DIR/halo/kto_ml.jsonl" --repo "$(ds_name kto-ml)"
-# Eval: the stratified `competition` config the judges rerun (2.4k rows), pushed next to the full configs.
-# Malay + Indonesian eval rows: 200 competition-split English prompts translated by Claude (subsets "<name>_mt").
+# Eval: English / Malay / Indonesian only. 200 English prompts from the competition split, their Claude translations
+# (data/translate/eval_ms_id.jsonl) and code-switched variants: configs en, ms, id, mixed, all (858 rows).
+# --replace drops the Hub's older configs; the 24-language version stays at the Hub tag v1-full-24-languages.
 mlsafe translate-import data/translate/eval_ms_id.jsonl --data data/eval --mt-model claude-opus-5-5
 mlsafe competition-split --data data/eval
-mlsafe push --data data/eval --repo "$EVAL_REPO"
+mlsafe slim --data data/eval --out data/eval_slim
+mlsafe push --data data/eval_slim --repo "$EVAL_REPO" --public --replace

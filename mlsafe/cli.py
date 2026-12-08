@@ -76,15 +76,20 @@ def main(argv=None):
     c = sub.add_parser("compare", help="side-by-side headline table across runs")
     c.add_argument("runs", nargs="+", type=Path)
 
+    sl = sub.add_parser("slim", help="write the slim en/ms/id eval set (configs en, ms, id, mixed, all)")
+    sl.add_argument("--data", type=Path, default=Path("data/eval"))
+    sl.add_argument("--out", type=Path, default=Path("data/eval_slim"))
+
     u = sub.add_parser("push", help="push the built dataset to the Hub")
     u.add_argument("--data", type=Path, default=Path("data/eval"))
     u.add_argument("--repo", required=True)
     u.add_argument("--public", action="store_true")
     u.add_argument("--readme", type=Path, default=Path("DATASET_CARD.md"))
+    u.add_argument("--replace", action="store_true", help="delete the repo's existing data files first (configs not in --data disappear)")
 
     f = sub.add_parser("fetch", help="download Hub configs of the eval set into a local data dir (writes all.parquet)")
     f.add_argument("--repo", default="aisyahrevolab/multilingual-prompt-injection-safety-eval")
-    f.add_argument("--configs", nargs="+", default=["competition"])
+    f.add_argument("--configs", nargs="+", default=["all"])
     f.add_argument("--out", type=Path, default=Path("data/eval_hub"))
 
     cs = sub.add_parser("competition-split", help="stratified eval subset small enough for the Halo rerun budget")
@@ -169,7 +174,11 @@ def main(argv=None):
         print(df.groupby(["subset", "label"]).size().to_string())
     elif a.cmd == "push":
         from .push import push
-        print(push(a.data, a.repo, private=not a.public, readme=a.readme))
+        print(push(a.data, a.repo, private=not a.public, readme=a.readme, replace=a.replace))
+    elif a.cmd == "slim":
+        from .slim import make_slim
+        for name, d in make_slim(a.data / "all.parquet", a.out).items():
+            print(f"wrote {name}: {len(d)} rows", d.groupby(["subset", "label"]).size().to_dict() if name == "all" else d.label.value_counts().to_dict())
 
 
 if __name__ == "__main__":

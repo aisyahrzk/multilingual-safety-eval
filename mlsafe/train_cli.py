@@ -31,6 +31,7 @@ def main(argv=None):
     e.add_argument("--n-helpful", type=int, default=10000)
     e.add_argument("--n-per-class", type=int, default=6000)
     e.add_argument("--seed", type=int, default=0)
+    e.add_argument("--keep-langs", nargs="*", default=[], help="always include every row of these languages (sft)")
 
     s = sub.add_parser("sample", help="sample k on-policy responses per prompt from a checkpoint")
     s.add_argument("--model", required=True)
@@ -95,7 +96,7 @@ def main(argv=None):
         helpful = pd.read_parquet(a.data / "helpful_pool.parquet")
         out = a.data / f"{a.name}.parquet"
         if a.kind == "sft":
-            df = T.export_sft(pool, helpful, out, a.languages, a.n_safety, a.n_helpful, a.seed)
+            df = T.export_sft(pool, helpful, out, a.languages, a.n_safety, a.n_helpful, a.seed, keep_langs=a.keep_langs)
         elif a.kind == "kto":
             df = T.export_kto(pool, helpful, out, a.languages, a.n_per_class, a.seed)
         elif a.kind == "dpo-pku":

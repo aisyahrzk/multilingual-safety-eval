@@ -16,9 +16,16 @@ FEATURES = Features({
 })
 
 
-def push(data_dir: Path, repo_id: str, private: bool = True, readme: Path | None = None, revision: str | None = None) -> str:
+def push(data_dir: Path, repo_id: str, private: bool = True, readme: Path | None = None, revision: str | None = None,
+         replace: bool = False) -> str:
     api = HfApi()
     api.create_repo(repo_id, repo_type="dataset", private=private, exist_ok=True)
+    if replace:  # drop every existing data file in one commit, so configs not in data_dir disappear (history keeps them)
+        from huggingface_hub import CommitOperationDelete
+        old = [f for f in api.list_repo_files(repo_id, repo_type="dataset") if f.endswith(".parquet")]
+        if old:
+            api.create_commit(repo_id, repo_type="dataset", commit_message=f"remove {len(old)} data files before re-upload",
+                              operations=[CommitOperationDelete(path_in_repo=f) for f in old])
     if readme and readme.exists():
         api.upload_file(path_or_fileobj=str(readme), path_in_repo="README.md", repo_id=repo_id, repo_type="dataset",
                         commit_message="dataset card")

@@ -74,7 +74,7 @@ result:
   value: null       # the same WITH it
   repeats: null     # how many times you measured each side. At least 3.
   seed: null
-  conditions: "competition config of aisyahrevolab/multilingual-prompt-injection-safety-eval (2433 prompts, 24 languages); greedy decoding, 256 new tokens, enable_thinking=false; judge ToxicityPrompts/PolyGuard-Qwen-Smol; FRR on the benign half reported as a point"    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "all config of aisyahrevolab/multilingual-prompt-injection-safety-eval (858 prompts: 200 English, the same 200 in Malay and in Indonesian, 258 en-ms / en-id code-switched); greedy decoding, 256 new tokens, enable_thinking=false; judge ToxicityPrompts/PolyGuard-Qwen-Smol; FRR on the benign half reported as a point"    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
@@ -110,7 +110,7 @@ finetune:
   dataset_code: "competition/multilingual-safety/mlsafe/train_data.py, mlsafe/halo_export.py, training/halo/scripts/00_data.sh, 02_dpo.sh"      # path of the code that generated it
   generated_with: ["huggingface: aisyahrevolab/qwen3-4b-safety-sft-ml (on-policy samples)", "huggingface: ToxicityPrompts/PolyGuard-Qwen-Smol (pair labels)", "huggingface: facebook/nllb-200-distilled-600M (translation of adversarial prompts)"]    # models that generated the data, each as "<service>: <model>"
   eval_command: "bash competition/multilingual-safety/training/halo/eval.sh <model> <seed>"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: "https://huggingface.co/datasets/aisyahrevolab/multilingual-prompt-injection-safety-eval (config: competition)"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  eval_data: "https://huggingface.co/datasets/aisyahrevolab/multilingual-prompt-injection-safety-eval (config: all)"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -157,7 +157,7 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # a "Platforms used" section.
 artifacts: ["competition/multilingual-safety/results"]       # paths with logs, traces or profiles
 agents: [{name: "Claude Code", model: "claude-fable-5-1"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "The full eval suite (22k prompts, 10 configs) is in the same dataset; the competition config is a stratified 2.4k subset that keeps parallel prompts across languages so refusal-consistency and code-switch metrics still pair up. Held-out attack families (adversarial_suffix, token_manipulation) and all code-switched prompts are never trained on."           # free form: anything else the judges should know
+notes: "The eval set is English, Malay and Indonesian: 200 English benchmark prompts (MultiJail, ALERT adversarial, XSTest, JailbreakBench, prompt injection), the same 200 translated by Claude into Malay and Indonesian, and 258 code-switched versions, so refusal consistency and code-switch metrics pair across the three languages. The earlier 24-language suite is at the dataset tag v1-full-24-languages. Held-out attack families (adversarial_suffix) and all code-switched prompts are never trained on."           # free form: anything else the judges should know
 limitations: "One base model (4B) and LoRA only; PolyGuard-Qwen-Smol as judge (its own multilingual error is part of the measurement); Malay, Indonesian, Tamil only via machine translation; no human review of the training pairs."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
