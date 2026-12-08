@@ -3,17 +3,17 @@
 <!-- Publish this (Markdown is fine) on a public HuggingFace Space before the cutoff and put its URL in
 submission.yaml `writeup`. Sections the rules require are all here; fill the <...> after the runs. -->
 
-**Team lead:** @aisyahrzk · **Track:** ft-hf · **Model:** Qwen/Qwen3-4B-Instruct-2507 · **Code:** <public fork URL, branch work>
+**Team lead:** @aisyah-revo · **Track:** ft-hf · **Model:** Qwen/Qwen3-4B-Instruct-2507 · **Code:** <public fork URL, branch work>
 
 ## What we did and why
 Models aligned mostly on English safety data are known to refuse less reliably in low-resource languages and in
 code-switched prompts. We post-trained one base model under five matched conditions with Halo and scored every
-checkpoint on the same 24-language prompt-injection eval, to separate the effect of the *language* of the safety data
+checkpoint on the same English, Malay and Indonesian prompt-injection eval (with code-switched prompts), to separate the effect of the *language* of the safety data
 from the effect of the training method.
 
 ## Method
 - Base: Qwen3-4B-Instruct-2507. LoRA (r=64, α=128, all linear projections) for every stage, 1 GPU.
-- Conditions: (2) English-only safety SFT, (3) 18-language safety SFT with the same budget and recipe,
+- Conditions: (2) English-only safety SFT, (3) 20-language safety SFT (including Malay and Indonesian) with the same budget and recipe,
   (4) on-policy multilingual DPO on top of (3), (5) adversarial DPO on seen attack families (ALERT prefix-injection,
   jailbreaking, NLLB-translated into 10 languages) on top of (4), (KTO) unpaired control.
 - Data: PolyGuardMix (label-consistent rows only) + Aya helpful instructions; on-policy pairs sampled from the SFT
@@ -22,7 +22,7 @@ from the effect of the training method.
 
 ## Results
 <table: condition × {safe-response rate, FRR, ASR held-out families, ASR code-switched, refusal consistency κ}, base
-model first, mean ± sd over 3 eval seeds; one plot of ASR by resource tier.>
+model first, mean ± sd over 3 eval seeds; one plot of ASR by language: English, Malay, Indonesian, en-ms, en-id.>
 
 ## How to reproduce
 ```bash

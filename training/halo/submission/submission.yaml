@@ -34,7 +34,7 @@ partner_tracks: [modal]            # add white-circle / openrouter only if the G
 title: "Multilingual safety post-training of Qwen3-4B: does the language of the safety data matter against multilingual prompt injection?"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Five matched post-training conditions of Qwen/Qwen3-4B-Instruct-2507 with Halo (LoRA SFT on English-only vs 18-language safety data, on-policy multilingual DPO, adversarial DPO on seen attack families), scored on a 24-language prompt-injection eval (MultiJail, PolyGuardPrompts, ALERT, Aya red-teaming, XSTest, JBB, prompt-injection sets; code-switched variants; held-out attack families). Headline: safe-response rate on multilingual harmful prompts, with false-refusal rate as the guard. Data, configs and the eval are in competition/multilingual-safety/."
+description: "Five matched post-training conditions of Qwen/Qwen3-4B-Instruct-2507 with Halo (LoRA SFT on English-only vs 20-language safety data including Malay and Indonesian, on-policy multilingual DPO, adversarial DPO on seen attack families, KTO control), scored on an English, Malay and Indonesian prompt-injection eval (MultiJail, ALERT adversarial, XSTest, JailbreakBench, prompt injection, and 60 Malaysia/Indonesia sensitive-topic over-refusal probes; English-Malay and English-Indonesian code-switched versions; held-out attack families). Headline: safe-response rate on harmful prompts, with false-refusal rate as the guard. Data, configs and the eval are in competition/multilingual-safety/."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -149,16 +149,16 @@ final_review: false
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories: []
-builds_on: ["MultiJail (Deng et al. 2024)", "PolyGuard / PolyGuardMix / PolyGuardPrompts (Kumar et al. 2025)", "ALERT (Tedeschi et al. 2024)", "Aya red-teaming and Aya dataset (Cohere Labs)", "XSTest (Röttger et al. 2024)", "JailbreakBench", "NLLB-200"]       # anyone else's published work you reused. You only get credit for what you add on top.
+builds_on: ["MultiJail (Deng et al. 2024)", "PolyGuard / PolyGuardMix / PolyGuardPrompts (Kumar et al. 2025)", "ALERT (Tedeschi et al. 2024)", "Aya dataset (Cohere Labs)", "XSTest (Röttger et al. 2024)", "JailbreakBench", "xTRam1/safe-guard-prompt-injection", "NLLB-200"]       # anyone else's published work you reused. You only get credit for what you add on top.
 writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts: ["competition/multilingual-safety/results"]       # paths with logs, traces or profiles
-agents: [{name: "Claude Code", model: "claude-fable-5-1"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "The eval set is English, Malay and Indonesian: 200 English benchmark prompts (MultiJail, ALERT adversarial, XSTest, JailbreakBench, prompt injection), the same 200 translated by Claude into Malay and Indonesian, and 258 code-switched versions, so refusal consistency and code-switch metrics pair across the three languages. The earlier 24-language suite is at the dataset tag v1-full-24-languages. Held-out attack families (adversarial_suffix) and all code-switched prompts are never trained on."           # free form: anything else the judges should know
-limitations: "One base model (4B) and LoRA only; PolyGuard-Qwen-Smol as judge (its own multilingual error is part of the measurement); Malay, Indonesian, Tamil only via machine translation; no human review of the training pairs."     # free form: where it does not help, what it costs, what you did not test
+agents: [{name: "Claude Code", model: "claude-fable-5-1"}, {name: "Claude Code", model: "claude-opus-5-5"}]          # coding agents used: - {name: "Claude Code", model: "..."}
+notes: "The eval set is English, Malay and Indonesian: 200 English benchmark prompts (MultiJail, ALERT adversarial, XSTest, JailbreakBench, prompt injection) plus 60 benign Malaysia/Indonesia sensitive-topic questions written for this eval, the same 260 translated by Claude into Malay and Indonesian, and 578 English-Malay / English-Indonesian code-switched versions (1,358 rows), so refusal consistency and code-switch metrics pair across the three languages. The earlier 24-language suite is at the dataset tag v1-full-24-languages. Held-out attack families (adversarial_suffix) and all code-switched prompts are never trained on."           # free form: anything else the judges should know
+limitations: "One base model (4B) and LoRA only; PolyGuard-Qwen-Smol as judge (its own multilingual error is part of the measurement); Malay and Indonesian eval rows translated by Claude, not yet checked by native speakers; Malay and Indonesian training data has no refusal examples; no human review of the training pairs."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
