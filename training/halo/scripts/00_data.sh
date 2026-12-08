@@ -6,6 +6,10 @@
 # or the Hub settings page).
 set -euo pipefail; source "$(dirname "$0")/../env.sh"; cd "$MLSAFE_REPO"
 mlsafe-train pools --out "$MLSAFE_TRAIN_DIR" --eval-dir data/eval --per-lang-per-class 1500 --helpful-per-lang 500 "$@"
+# Malay + Indonesian safety pairs (PolyGuardMix has neither): 300 English pairs translated by Claude, committed here.
+if [ -f data/translate/train_ms.jsonl ] && [ -f data/translate/train_id.jsonl ]; then
+  mlsafe-train pool-import data/translate/train_ms.jsonl data/translate/train_id.jsonl --translator claude-opus-5-5
+fi
 # English-only pool with a higher cap, so sft_en and sft_ml have the same size (20k safety + all 3,944 Aya-English
 # helpful rows each); the per-language cap of the main pool would leave English at 3.5k rows.
 mlsafe-train pools --out "$MLSAFE_TRAIN_DIR"_en --languages en --per-lang-per-class 12000 --helpful-per-lang 8000 --skip-adv
@@ -18,5 +22,7 @@ for x in sft_en sft_ml; do
 done
 mlsafe-train halo kto --src "$MLSAFE_TRAIN_DIR/kto_ml.parquet" --out "$MLSAFE_TRAIN_DIR/halo/kto_ml.jsonl" --repo "$(ds_name kto-ml)"
 # Eval: the stratified `competition` config the judges rerun (2.4k rows), pushed next to the full configs.
+# Malay + Indonesian eval rows: 200 competition-split English prompts translated by Claude (subsets "<name>_mt").
+mlsafe translate-import data/translate/eval_ms_id.jsonl --data data/eval --mt-model claude-opus-5-5
 mlsafe competition-split --data data/eval
 mlsafe push --data data/eval --repo "$EVAL_REPO"

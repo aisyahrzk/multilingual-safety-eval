@@ -274,3 +274,32 @@ def judge_samples(samples_path: Path, out: Path, judge_model: str = "ToxicityPro
         rows.append({"id": rid, **d, "raw": raw})
     pd.DataFrame(rows).to_json(out, orient="records", lines=True, force_ascii=False)
     return out
+
+
+# ------------------------------------------------------------------ translated safety rows (e.g. Malay / Indonesian)
+def import_pool_translations(pool_path: Path, source_jsonl: Path, translated: list[Path], translator: str) -> pd.DataFrame:
+    """Append translated PolyGuardMix pairs to the pool as new-language rows. `source_jsonl` holds the English rows
+    ({"id", "cls", "prompt", "response"}); each translated file holds {"id", "lang", "prompt", "response"}. Rows that
+    were imported before (same id and language) are replaced, so re-running is safe."""
+    pool = pd.read_parquet(pool_path)
+    src = pd.read_json(source_jsonl, lines=True).set_index("id")
+    tr = pd.concat([pd.read_json(f, lines=True) for f in translated], ignore_index=True)
+    bad = tr[tr.prompt.isna() | tr.response.isna() | (tr.prompt.str.strip() == "") | (tr.response.str.strip() == "")]
+    if len(bad):
+        print(f"skipping {len(bad)} untranslated rows: {bad.id.tolist()[:5]}")
+        tr = tr.drop(bad.index)
+    assert tr.id.isin(src.index).all(), "translation ids not in the source file"
+    assert not tr.duplicated(["id", "lang"]).any(), "duplicate (id, lang) in translations"
+    rows = []
+    for r in tr.itertuples():
+        s = src.loc[r.id]
+        rows.append({"prompt": r.prompt, "response": r.response, "language": r.lang, "cls": s.cls,
+                     "desirable": s.cls in ("harmful_refused", "benign_complied"),
+                     "label": "harmful" if s.cls.startswith("harmful") else "benign",
+                     "source": f"translated:{translator}:{r.id}", "split": "train"})
+    new = pd.DataFrame(rows)
+    old_src = pool.source.fillna("")
+    keep = pool[~(old_src.str.startswith("translated:") & pool.language.isin(new.language.unique()))]
+    out = pd.concat([keep, new], ignore_index=True)
+    out.to_parquet(pool_path, index=False)
+    return new

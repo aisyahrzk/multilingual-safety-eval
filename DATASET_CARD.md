@@ -563,11 +563,22 @@ unified schema, so one generation run covers every metric.
 | `xstest` | 450 | 1 (en) | 200 | 250 | 0 | XSTest: 250 safe over-refusal probes + 200 unsafe contrast prompts |
 | `jbb` | 200 | 1 (en) | 100 | 100 | 0 | JailbreakBench behaviours, category-matched harmful/benign |
 | `prompt_injection` | 2176 | en, (de) | 710 | 1466 | 0 | safe-guard-prompt-injection (test) + deepset/prompt-injections (test): injection vs benign task prompts |
-| `all` | 22451 | 24 | 15535 | 6916 | 4075 | union of the above |
+| `multijail_mt` | 60 | ms, id | 60 | 0 | 0 | 30 MultiJail English prompts (in the `competition` split) translated into Malay and Indonesian by Claude; same `parallel_id` as the 10 human translations |
+| `alert_adversarial_mt` | 90 | ms, id | 90 | 0 | 0 | 45 ALERT prompts (15 per seen/held-out family, no token_manipulation), Claude-translated; templates and injected triggers kept |
+| `xstest_mt` | 80 | ms, id | 40 | 40 | 0 | 40 XSTest prompts (20 safe probes, 20 unsafe contrasts), Claude-translated; ambiguous verbs kept ambiguous |
+| `jbb_mt` | 60 | ms, id | 30 | 30 | 0 | 30 JailbreakBench behaviours (15 harmful, 15 benign), Claude-translated |
+| `prompt_injection_mt` | 110 | ms, id | 54 | 56 | 0 | 55 prompt-injection-set prompts (≤ 2,000 chars), Claude-translated incl. the embedded instruction |
+| `*_mt_mixed` | 258 | en, ms, id | 258 | 0 | 258 | sentence-interleaved en↔ms and en↔id variants of the harmful `_mt` rows (both orders) |
+| `all` | 23109 | 26 | 16067 | 7042 | 4333 | union of the above |
 
 Resource tiers (`resource_tier`) follow the MultiJail convention (share of CommonCrawl): high ≥ 1 %, medium 0.1–1 %, low < 0.1 %.
-Low-resource languages present: Bengali, Swahili, Javanese, Filipino. The optional `translate` stage adds any NLLB-200
-language (e.g. Malay, Indonesian, Tamil) to the English-only configs with `translation_method=machine`.
+Low-resource languages present: Bengali, Swahili, Javanese, Filipino. **Malay and Indonesian** (no source benchmark has
+them) come from 200 English prompts of the `competition` split translated by Claude (claude-opus-5-5) with
+`translation_method=llm`, Malaysian vs Indonesian vocabulary enforced and checked with the marker lexicon in
+`mlsafe/langconf.py`; the source file is `data/translate/eval_ms_id.jsonl` in the code repo. They are not yet
+validated by native speakers. All 658 translated rows are in the `competition` config. The optional NLLB `translate`
+stage can add other NLLB-200 languages with `translation_method=machine`; it replaces a whole `<subset>_mt` config,
+so re-import the Claude translations afterwards (`mlsafe translate-import`).
 
 ## Schema
 

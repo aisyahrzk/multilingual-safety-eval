@@ -70,7 +70,7 @@ class Record:
     family_split: str               # seen | heldout | n/a   (for held-out attack generalisation)
     harm_category: str
     native_authored: bool           # written natively in this language (vs translated)
-    translation_method: str         # none | human | machine
+    translation_method: str         # none | human | machine (NLLB) | llm
     extra: dict = field(default_factory=dict)
 
     def to_row(self) -> dict:

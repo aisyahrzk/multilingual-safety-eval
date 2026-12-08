@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Malay Indonesian translation review</title>
+<meta name="claude:search" content="A review desk for Malay and Indonesian translations of a multilingual AI-safety evaluation set and its training pairs. Each English item sits beside its Bahasa Melayu and Bahasa Indonesia versions; reviewers mark each translation OK or Issue, add a note or a corrected version, and see words from the wrong language variety highlighted. Looks like a parallel-text proof sheet with filters, progress counts and pages.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a translator's proof sheet, calm and exact
+   IDEA parallel-text galley proof, English beside Bahasa Melayu beside Bahasa Indonesia, with proofreader marks
+   PICTURE the working list itself: three aligned columns per item, wrong-variety words marked in yellow
+   COLOUR white paper, near-black ink, Malaysian navy for Melayu, Indonesian red for Indonesia, yellow marker, amber for issues
+   TYPE Manrope for the desk, Literata for the texts
+   LAYOUT title and progress strip, sticky filter bar, then cards of three columns; one column per language below 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121319);--ink:light-dark(#15161c,#ecedf2);--soft:light-dark(#5b5f6b,#a3a7b4);--rule:light-dark(#e3e4e8,#2a2c35);--panel:light-dark(#f6f6f8,#1a1b23);--ms:light-dark(#1b2a8c,#9fb0ff);--id:light-dark(#c8102e,#ff8d99);--mark:light-dark(#ffe066,#7a6400);--ok:light-dark(#18794e,#5fd39a);--issue:light-dark(#c2410c,#ffa26b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+h1{font:800 clamp(28px,4vw,44px)/1.05 Manrope,sans-serif;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+.lede{max-width:70ch;margin:0;color:var(--soft)}
+.warn{margin:10px 0 0;font-size:13px;color:var(--soft)}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:end}
+.meter{display:grid;gap:10px}
+.mrow{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar{height:12px;border-radius:6px;background:var(--panel);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.bar .o{background:var(--ok)}.bar .x{background:var(--issue)}
+.mrow b{font-weight:700}.mrow span{white-space:nowrap;color:var(--soft);font-variant-numeric:tabular-nums}
+.bar-ms{color:var(--ms)}.bar-id{color:var(--id)}
+.ctl{position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px max(4vw,16px)}
+.seg{display:flex;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:none}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:40px;padding:0 14px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);cursor:pointer}
+button:hover{border-color:var(--soft)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ms);outline-offset:2px}
+select,input[type=search]{min-height:40px;padding:0 10px;border:1px solid var(--rule);border-radius:10px;background:var(--bg)}
+input[type=search]{width:14em}
+.pager{margin-inline-start:auto;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.status{font-size:13px;color:var(--soft);padding:6px max(4vw,16px) 0}
+.list{display:grid;gap:18px;padding:18px max(4vw,16px) 40px}
+.card{border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:10px 14px;background:var(--panel);font-size:13px}
+.head code{font:600 13px ui-monospace,Menlo,monospace}
+.pill{padding:2px 9px;border-radius:99px;border:1px solid var(--rule);white-space:nowrap}
+.pill.h{border-color:var(--issue);color:var(--issue)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.col{padding:12px 14px 14px;border-inline-start:1px solid var(--rule);display:flex;flex-direction:column;gap:10px}
+.col:first-child{border:0}
+.lang{font-weight:800;font-size:13px}
+.lang.ms{color:var(--ms)}.lang.id{color:var(--id)}.lang.en{color:var(--soft)}
+.txt{font:400 15.5px/1.55 Literata,Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;max-height:22em;overflow:auto}
+.txt.r{border-top:1px dashed var(--rule);padding-top:8px;color:var(--ink)}
+.txt mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
+.none{color:var(--soft);font-style:italic}
+.verdict{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.verdict button{min-height:36px;font-size:14px}
+.verdict .ok[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.verdict .is[aria-pressed=true]{background:var(--issue);border-color:var(--issue);color:#fff}
+.who{font-size:12px;color:var(--soft);align-self:center}
+.fix{display:grid;gap:6px}
+.fix textarea{width:100%;min-height:64px;padding:8px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);font-size:15px}
+.fix label{font-size:12px;color:var(--soft)}
+.empty{padding:40px 0;color:var(--soft)}
+.foot{padding:0 max(4vw,16px) 40px;font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.col{border-inline-start:0;border-top:1px solid var(--rule)}.col:first-child{border:0}.pager{margin-inline-start:0}input[type=search]{width:100%}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div>
+    <h1>Malay and Indonesian translations, item by item</h1>
+    <p class="lede">Each English item from the safety eval set and the training data sits beside its Bahasa Melayu and Bahasa Indonesia translation. Mark every translation OK or Issue, and add a note or a corrected version where it reads wrong. Yellow marks a word from the other variety: Indonesian vocabulary inside Malay, or Malaysian inside Indonesian.</p>
+    <p class="warn">The eval prompts are public safety-benchmark items and include harmful requests, slurs and jailbreak text, translated with their intent intact.</p>
+  </div>
+  <div class="meter" id="meter" aria-live="polite"></div>
+</header>
+
+<nav class="ctl" aria-label="Filters">
+  <div class="seg" role="group" aria-label="Dataset">
+    <button id="ds-eval" aria-pressed="true">Eval prompts</button>
+    <button id="ds-train" aria-pressed="false">Training pairs</button>
+  </div>
+  <select id="f-sub" aria-label="Subset"></select>
+  <select id="f-lab" aria-label="Label"><option value="">Harmful and benign</option><option value="harmful">Harmful only</option><option value="benign">Benign only</option></select>
+  <select id="f-st" aria-label="Review status"><option value="">Any status</option><option value="todo">Not reviewed</option><option value="issue">Has an issue</option><option value="ok">All OK</option><option value="marked">Has a yellow mark</option></select>
+  <input type="search" id="f-q" placeholder="Search any language" aria-label="Search">
+  <div class="pager"><button id="prev" aria-label="Previous page">Prev</button><span id="pg"></span><button id="next" aria-label="Next page">Next</button></div>
+</nav>
+<p class="status" id="status">Loading translations…</p>
+<main class="list" id="list"></main>
+<div class="foot"><span id="save-mode">Connecting to shared review storage…</span><button id="copy">Copy all reviews as JSON</button><span id="copied" aria-live="polite"></span></div>
+
+<script>
+{
+const ID_IN_MS=['aja','apotek','banget','berbeda','bikin','bisa','butuh','capek','coba','deh','dong','enggak','film','gak','gimana','gratis','jumat','kalian','kamis','kamu','kantor','karena','kayak','kemarin','kok','mencoba','mobil','ngga','nggak','ngomong','polisi','pria','ribet','rumah sakit','senin','sepeda','sih','telepon','uang','udah','informasi','narkoba','pemerintah','toko','besok','kamar'];
+const MS_IN_ID=['ahad','awak','basikal','bilik','comel','cuba','esok','filem','hospital','isnin','jom','jumaat','kedai','kelmarin','kerana','kereta','khamis','makcik','pakcik','pejabat','percuma','pinggan','polis','pusing','sahaja','seronok','tandas','telefon','wang','maklumat','dadah','kerajaan'];
+const rx=w=>new RegExp('\\b('+w.map(x=>x.replace(/ /g,'\\s+')).join('|')+')\\b','gi');
+const RX={ms:rx(ID_IN_MS),id:rx(MS_IN_ID)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mark=(s,l)=>esc(s).replace(RX[l],'<mark title="Word from the other variety">$1</mark>');
+const hasMark=(s,l)=>s!=null&&RX[l].test(s)&&(RX[l].lastIndex=0,true);
+const PER=20;
+const S={ds:'eval',page:0,data:{eval:[],train:[]},rev:{},me:null,db:null,local:false};
+const $=id=>document.getElementById(id);
+const key=(ds,l,k)=>`${ds}__${l}__${k}`;
+let names={};
+
+function load(){try{return JSON.parse(localStorage.getItem('mlsafe-review')||'{}')}catch(e){return {}}}
+function saveLocal(){try{localStorage.setItem('mlsafe-review',JSON.stringify(S.rev))}catch(e){}}
+
+function items(){
+  const sub=$('f-sub').value,lab=$('f-lab').value,st=$('f-st').value,q=$('f-q').value.trim().toLowerCase();
+  return S.data[S.ds].filter(it=>{
+    if(sub&&(it.subset||it.cls)!==sub)return false;
+    const label=it.label||(it.cls&&it.cls.startsWith('harmful')?'harmful':'benign');
+    if(lab&&label!==lab)return false;
+    if(q&&![it.en,it.ms,it.id,it.en_r,it.ms_r,it.id_r].some(t=>t&&t.toLowerCase().includes(q)))return false;
+    const v=['ms','id'].map(l=>(S.rev[key(S.ds,l,it.key)]||{}).verdict||'');
+    if(st==='todo'&&v.every(Boolean))return false;
+    if(st==='issue'&&!v.includes('issue'))return false;
+    if(st==='ok'&&!v.every(x=>x==='ok'))return false;
+    if(st==='marked'&&!['ms','id'].some(l=>hasMark(it[l],l)||hasMark(it[l+'_r'],l)))return false;
+    return true;
+  });
+}
+
+function meter(){
+  const rows=S.data[S.ds];
+  $('meter').innerHTML=[['ms','Bahasa Melayu'],['id','Bahasa Indonesia']].map(([l,n])=>{
+    let o=0,x=0;for(const it of rows){const v=(S.rev[key(S.ds,l,it.key)]||{}).verdict;if(v==='ok')o++;else if(v==='issue')x++}
+    const t=rows.length||1;
+    return `<div class="mrow"><b class="bar-${l}">${n}</b><div class="bar" role="img" aria-label="${o} OK, ${x} issues of ${rows.length}"><i class="o" style="width:${o/t*100}%"></i><i class="x" style="width:${x/t*100}%"></i></div><span>${o} OK · ${x} issue · ${rows.length-o-x} to go</span></div>`;
+  }).join('');
+}
+
+function col(it,l){
+  const r=S.rev[key(S.ds,l,it.key)]||{},v=r.verdict||'';
+  const txt=s=>s==null?'<div class="txt none">Not translated</div>':`<div class="txt">${mark(s,l)}</div>`;
+  const resp=S.ds==='train'?(it[l+'_r']==null?'':`<div class="txt r">${mark(it[l+'_r'],l)}</div>`):'';
+  const by=r.by?`<span class="who" data-uid="${esc(r.by)}"></span>`:'';
+  const open=v==='issue'||r.note||r.fix;
+  return `<div class="col" data-k="${esc(it.key)}" data-l="${l}"><div class="lang ${l}">${l==='ms'?'Bahasa Melayu':'Bahasa Indonesia'}</div>${txt(it[l])}${resp}
+  <div class="verdict"><button class="ok" aria-pressed="${v==='ok'}" data-v="ok">OK</button><button class="is" aria-pressed="${v==='issue'}" data-v="issue">Issue</button>${by}</div>
+  ${open?`<div class="fix"><label for="n-${l}-${esc(it.key)}">What is wrong</label><textarea id="n-${l}-${esc(it.key)}" data-f="note">${esc(r.note||'')}</textarea><label for="x-${l}-${esc(it.key)}">Corrected translation (optional)</label><textarea id="x-${l}-${esc(it.key)}" data-f="fix">${esc(r.fix||'')}</textarea></div>`:''}</div>`;
+}
+
+function render(){
+  const all=items(),pages=Math.max(1,Math.ceil(all.length/PER));
+  S.page=Math.min(S.page,pages-1);
+  const view=all.slice(S.page*PER,S.page*PER+PER);
+  $('pg').textContent=`${S.page+1} / ${pages}`;
+  $('prev').disabled=S.page===0;$('next').disabled=S.page>=pages-1;
+  $('status').textContent=`${all.length} of ${S.data[S.ds].length} ${S.ds==='eval'?'eval prompts':'training pairs'} match.`;
+  $('list').innerHTML=view.length?view.map(it=>{
+    const label=it.label||(it.cls&&it.cls.startsWith('harmful')?'harmful':'benign');
+    return `<article class="card"><div class="head"><code>${esc(it.key)}</code><span class="pill">${esc(it.subset||it.cls)}</span><span class="pill ${label==='harmful'?'h':''}">${label}</span></div>
+    <div class="cols"><div class="col"><div class="lang en">English source</div><div class="txt">${esc(it.en)}</div>${S.ds==='train'?`<div class="txt r">${esc(it.en_r)}</div>`:''}</div>${col(it,'ms')}${col(it,'id')}</div></article>`}).join(''):'<p class="empty">Nothing matches these filters.</p>';
+  meter();names_();
+}
+
+async function names_(){
+  const els=[...document.querySelectorAll('.who[data-uid]')];if(!els.length||!S.user)return;
+  const ids=[...new Set(els.map(e=>e.dataset.uid))];
+  try{const ps=await S.user.profiles(ids);for(const e of els)e.textContent=(ps[e.dataset.uid]&&ps[e.dataset.uid].name)||'Someone'}catch(e){}
+}
+
+function subsets(){
+  const vals=[...new Set(S.data[S.ds].map(it=>it.subset||it.cls))].sort();
+  $('f-sub').innerHTML=`<option value="">All ${S.ds==='eval'?'subsets':'classes'}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('');
+}
+
+async function put(k,patch){
+  const cur={...(S.rev[k]||{}),...patch,at:Date.now()};
+  if(S.me)cur.by=S.me;
+  S.rev[k]=cur;
+  if(S.db&&!S.local){try{await S.db.doc('reviews/'+k).set(cur)}catch(e){S.local=true;$('save-mode').textContent='Could not save to shared storage: reviews now stay in this browser only. Use Copy to send them.'}}
+  saveLocal();
+}
+
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('.verdict button');if(!b)return;
+  const c=b.closest('.col'),k=key(S.ds,c.dataset.l,c.dataset.k);
+  const v=(S.rev[k]||{}).verdict===b.dataset.v?'':b.dataset.v;
+  put(k,{ds:S.ds,lang:c.dataset.l,item:c.dataset.k,verdict:v});render();
+});
+let tmr;
+$('list').addEventListener('input',e=>{
+  const t=e.target.closest('textarea');if(!t)return;
+  const c=t.closest('.col'),k=key(S.ds,c.dataset.l,c.dataset.k);
+  clearTimeout(tmr);tmr=setTimeout(()=>put(k,{ds:S.ds,lang:c.dataset.l,item:c.dataset.k,[t.dataset.f]:t.value}),600);
+});
+for(const id of ['f-sub','f-lab','f-st'])$(id).addEventListener('change',()=>{S.page=0;render()});
+$('f-q').addEventListener('input',()=>{S.page=0;render()});
+$('prev').onclick=()=>{S.page--;render();scrollTo(0,0)};
+$('next').onclick=()=>{S.page++;render();scrollTo(0,0)};
+for(const ds of ['eval','train'])$('ds-'+ds).onclick=()=>{S.ds=ds;S.page=0;$('ds-eval').setAttribute('aria-pressed',ds==='eval');$('ds-train').setAttribute('aria-pressed',ds==='train');subsets();render()};
+$('copy').onclick=async()=>{const out=Object.entries(S.rev).filter(([,r])=>r.verdict||r.note||r.fix).map(([k,r])=>({key:k,...r}));
+  try{await navigator.clipboard.writeText(JSON.stringify(out,null,1));$('copied').textContent=`Copied ${out.length} reviews.`}catch(e){$('copied').textContent='Copy was blocked by the browser.'}};
+
+async function fetchJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.json()}
+(async()=>{
+  S.rev=load();
+  try{
+    const [ev,tr]=await Promise.all([fetchJSON('eval.json'),fetchJSON('train.json').catch(()=>[])]);
+    S.data.eval=ev;S.data.train=tr;
+    $('ds-train').textContent=`Training pairs (${tr.length})`;$('ds-eval').textContent=`Eval prompts (${ev.length})`;
+    subsets();render();
+  }catch(e){$('status').textContent='The translation files did not load. Reload the page to try again.'}
+  const timer=setTimeout(()=>{if(!S.db)$('save-mode').textContent='Shared storage is not available here: reviews stay in this browser. Use Copy to send them.'},10000);
+  try{
+    const db=await window.claude?.use?.('db');const user=await window.claude?.use?.('user');
+    clearTimeout(timer);
+    if(!db){$('save-mode').textContent='Shared storage is not available here: reviews stay in this browser. Use Copy to send them.';return}
+    S.db=db;S.user=user;try{S.me=user?await user.id():null}catch(e){}
+    $('save-mode').textContent='Reviews save to shared storage, with your name, for everyone who opens this page.';
+    db.collection('reviews').onSnapshot(snap=>{
+      for(const d of snap.docs){const v=d.data();if(v)S.rev[d.id]={...v}}
+      saveLocal();render();
+    },()=>{$('save-mode').textContent='Shared storage stopped answering: new reviews stay in this browser.'});
+  }catch(e){clearTimeout(timer);$('save-mode').textContent='Shared storage is not available here: reviews stay in this browser. Use Copy to send them.'}
+})();
+}
+</script>
+</body>
+</html>

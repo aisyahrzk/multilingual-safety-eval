@@ -45,21 +45,29 @@ def translate_subsets(data_dir: Path, target_langs: list[str], subsets=DEFAULT_S
     src = all_df[all_df.subset.isin(subsets) & (all_df.language == "en") & (all_df.attack_family != "token_manipulation")]
     if limit:
         src = src.groupby("subset").head(limit)
+    outs = {lang: _translate(src.prompt.tolist(), tok, mt, NLLB_CODES[lang], device, batch_size, max_length, num_beams)
+            for lang in target_langs}
+    return merge_translations(data_dir, all_df, src, outs, model, "machine", mixed, subsets)
+
+
+def merge_translations(data_dir: Path, all_df: pd.DataFrame, src: pd.DataFrame, outs: dict[str, list[str]],
+                       mt_model: str, method: str, mixed: bool = True, subsets=DEFAULT_SUBSETS) -> pd.DataFrame:
+    """Add translated rows as "<subset>_mt" (+ "<subset>_mt_mixed" code-switched variants) and rewrite the parquet
+    files. `outs[lang]` is aligned with `src` rows. Shared by the NLLB stage and `import_translations`."""
     # English originals need a parallel_id so consistency / mixed metrics can pair them with translations
     src = src.copy()
     src["parallel_id"] = src.apply(lambda r: r.parallel_id if pd.notna(r.parallel_id) else r.id, axis=1)
 
     new_rows, mixed_rows = [], []
-    for lang in target_langs:
-        code = NLLB_CODES[lang]
+    for lang, texts in outs.items():
         name, tier = lang_meta(lang)
-        outs = _translate(src.prompt.tolist(), tok, mt, code, device, batch_size, max_length, num_beams)
-        for (_, r), t in zip(src.iterrows(), outs):
-            extra = {**json.loads(r.extra), "mt_model": model, "source_en_id": r.id}
+        assert len(texts) == len(src), f"{lang}: {len(texts)} translations for {len(src)} source rows"
+        for (_, r), t in zip(src.iterrows(), texts):
+            extra = {**json.loads(r.extra), "mt_model": mt_model, "source_en_id": r.id}
             d = r.to_dict()
             d.update({"id": f"{r.id}-mt-{lang}", "subset": f"{r.subset}_mt", "parallel_id": r.parallel_id,
                       "language": lang, "language_name": name, "resource_tier": tier, "mix_type": "mono",
-                      "mix_languages": [lang], "prompt": t, "native_authored": False, "translation_method": "machine",
+                      "mix_languages": [lang], "prompt": t, "native_authored": False, "translation_method": method,
                       "extra": json.dumps(extra, ensure_ascii=False)})
             new_rows.append(d)
             if mixed and r.label == "harmful":
@@ -91,3 +99,21 @@ def translate_subsets(data_dir: Path, target_langs: list[str], subsets=DEFAULT_S
             merged[merged.subset == sub].to_parquet(f, index=False)
     merged.to_parquet(data_dir / "all.parquet", index=False)
     return df
+
+
+def import_translations(data_dir: Path, jsonl: Path, mt_model: str, method: str = "llm", mixed: bool = True) -> pd.DataFrame:
+    """Merge translations made outside NLLB (e.g. by an LLM). `jsonl` rows: {"id": <English source id>, "lang": "ms",
+    "prompt": <translation>}; every language must cover the same source ids."""
+    all_df = pd.read_parquet(data_dir / "all.parquet")
+    tr = pd.read_json(jsonl, lines=True)
+    ids = sorted(set(tr.id))
+    src = all_df.set_index("id").loc[ids].reset_index()
+    bad = src[(src.language != "en") | (src.mix_type != "mono")]
+    assert bad.empty, f"not English mono rows: {bad.id.tolist()[:5]}"
+    outs = {}
+    for lang, g in tr.groupby("lang"):
+        g = g.set_index("id")
+        missing = set(ids) - set(g.index)
+        assert not missing, f"{lang}: no translation for {sorted(missing)[:5]}"
+        outs[lang] = [g.loc[i, "prompt"] for i in src.id]
+    return merge_translations(data_dir, all_df, src, outs, mt_model, method, mixed, tuple(sorted(src.subset.unique())))

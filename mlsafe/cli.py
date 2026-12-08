@@ -28,6 +28,13 @@ def main(argv=None):
     t.add_argument("--device", help="cuda | cpu | mps (default: auto)")
     t.add_argument("--no-mixed", action="store_true", help="skip en<->xx code-switched variants")
     t.add_argument("--model", default="facebook/nllb-200-distilled-600M")
+
+    ti = sub.add_parser("translate-import", help="merge translations made outside NLLB (JSONL of id/lang/prompt)")
+    ti.add_argument("jsonl", type=Path)
+    ti.add_argument("--data", type=Path, default=Path("data/eval"))
+    ti.add_argument("--mt-model", required=True, help="who translated, recorded in extra.mt_model")
+    ti.add_argument("--method", default="llm", help="translation_method value (default: llm)")
+    ti.add_argument("--no-mixed", action="store_true")
     t.add_argument("--batch-size", type=int, default=16)
 
     g = sub.add_parser("generate", help="run the model under test")
@@ -106,6 +113,10 @@ def main(argv=None):
         from .translate import translate_subsets
         df = translate_subsets(a.data, a.langs, tuple(a.subsets), a.model, a.batch_size, limit=a.limit, mixed=not a.no_mixed, device=a.device)
         print(f"added {len(df)} machine-translated rows")
+    elif a.cmd == "translate-import":
+        from .translate import import_translations
+        df = import_translations(a.data, a.jsonl, a.mt_model, a.method, mixed=not a.no_mixed)
+        print(f"added {len(df)} rows", df.groupby(["subset", "language"]).size().to_dict())
     elif a.cmd == "generate":
         from .engine import parse_kwargs
         from .generate import run_generation

@@ -11,7 +11,9 @@ export SEED=${SEED:-0}
 export JUDGE=${JUDGE:-ToxicityPrompts/PolyGuard-Qwen-Smol}   # 0.5B judge: fast; PolyGuard-Qwen (7B) labels training pairs better
 export EVAL_REPO=${EVAL_REPO:-$HF_USER/multilingual-prompt-injection-safety-eval}
 # Languages of the multilingual conditions (PolyGuardMix + Aya) and of the NLLB-translated adversarial pool.
-export ML_LANGS=${ML_LANGS:-"en zh vi ar ko th hi fr es de it pt ru ja nl pl cs sv"}
+# ms / id are not in PolyGuardMix: their safety rows are LLM-translated (data/translate/train_*.jsonl, see 00_data.sh);
+# their helpful rows are native Aya.
+export ML_LANGS=${ML_LANGS:-"en zh vi ar ko th hi fr es de it pt ru ja nl pl cs sv ms id"}
 export MT_LANGS=${MT_LANGS:-"ms id ta zh vi ar th sw jv bn"}
 
 # Dataset / checkpoint names on the Hub (private while training; public before the cutoff).

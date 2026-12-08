@@ -66,6 +66,12 @@ def main(argv=None):
     h.add_argument("--repo", help="push as a Hub dataset, e.g. aisyahrevolab/mlsafe-halo-sft-ml")
     h.add_argument("--public", action="store_true")
 
+    ti = sub.add_parser("pool-import", help="append translated safety pairs (e.g. Malay / Indonesian) to the pool")
+    ti.add_argument("translated", nargs="+", type=Path, help="JSONL files of {id, lang, prompt, response}")
+    ti.add_argument("--source", type=Path, default=Path("data/translate/train_source_en.jsonl"))
+    ti.add_argument("--pool", type=Path, default=Path("data/train/polyguardmix_pool.parquet"))
+    ti.add_argument("--translator", required=True, help="recorded in the row's source field")
+
     a = p.parse_args(argv)
     from . import train_data as T
     if a.cmd == "pools":
@@ -81,6 +87,9 @@ def main(argv=None):
             adv = T.translate_prompts(adv, a.adv_langs)
             adv.to_parquet(a.out / "adversarial_prompts_ml.parquet", index=False)
         print("adversarial prompts:", len(adv), adv.groupby(["language", "attack_family"]).size().to_dict())
+    elif a.cmd == "pool-import":
+        new = T.import_pool_translations(a.pool, a.source, a.translated, a.translator)
+        print(f"imported {len(new)} rows", new.groupby(["language", "cls"]).size().to_dict())
     elif a.cmd == "export":
         pool = pd.read_parquet(a.data / "polyguardmix_pool.parquet")
         helpful = pd.read_parquet(a.data / "helpful_pool.parquet")

@@ -9,3 +9,4 @@ results/*/judgments.jsonl
 results/*.log
 .DS_Store
 data/train_en/
+review/translations/*.json

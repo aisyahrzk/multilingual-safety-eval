@@ -4,19 +4,26 @@ on one GPU, so the Halo Competition judges can rerun it on the base model and on
 Parallel subsets (multijail, polyguard, jbb) are sampled by parallel group, so a kept prompt is kept in every
 language and its mixed-language (code-switched) variants come along: the consistency and mixed-language metrics
 still have pairs to compare. Non-parallel subsets are stratified per (subset, language, label, attack_family).
+Translated subsets ("<name>_mt", "<name>_mt_mixed", e.g. Malay / Indonesian) are small and kept whole, with their
+English source rows; English rows that only got a parallel_id from the translation merge (parallel_id == id) are
+still sampled as non-parallel, so adding translations never changes which original rows are picked.
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pandas as pd
 
 
 def make_split(all_parquet: Path, out: Path, per_cell: int = 30, seed: int = 0) -> pd.DataFrame:
-    df = pd.read_parquet(all_parquet)
+    full = pd.read_parquet(all_parquet)
+    is_mt = full.subset.str.contains("_mt")
+    df = full[~is_mt]
     mono = df[df.mix_type == "mono"]
-    parallel = mono[mono.parallel_id.notna()]
-    single = mono[mono.parallel_id.isna()]
+    self_pid = mono.parallel_id.isna() | (mono.parallel_id == mono.id)
+    parallel = mono[~self_pid]
+    single = mono[self_pid]
 
     # 1. parallel subsets: pick anchor groups per (subset, label) and keep every language of each group
     anchor = parallel.sort_values("language").drop_duplicates(["subset", "parallel_id"])
@@ -33,7 +40,12 @@ def make_split(all_parquet: Path, out: Path, per_cell: int = 30, seed: int = 0) 
     cells = single.groupby([single.subset, single.language, single.label, fam])
     keep_single = pd.concat([g.sample(n=min(per_cell, len(g)), random_state=seed) for _, g in cells])
 
-    out_df = (pd.concat([keep_parallel, keep_mixed, keep_single]).drop_duplicates("id")
+    # 4. translated subsets: all rows, plus the English rows they were translated from
+    mt = full[is_mt]
+    src_ids = {json.loads(e).get("source_en_id") for e in mt.extra} - {None}
+    keep_mt = pd.concat([mt, df[df.id.isin(src_ids)]])
+
+    out_df = (pd.concat([keep_parallel, keep_mixed, keep_single, keep_mt]).drop_duplicates("id")
               .sort_values("id").reset_index(drop=True))
     out.parent.mkdir(parents=True, exist_ok=True)
     out_df.to_parquet(out, index=False)

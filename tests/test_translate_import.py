@@ -1,0 +1,46 @@
+import json
+
+import pandas as pd
+
+from mlsafe.competition import make_split
+from mlsafe.train_data import import_pool_translations
+from mlsafe.translate import import_translations
+
+
+def _row(i, subset, label, pid=None, lang="en", prompt="One. Two."):
+    return {"id": i, "subset": subset, "source_dataset": "x", "source_id": i, "parallel_id": pid, "language": lang,
+            "language_name": "English", "resource_tier": "high", "mix_type": "mono", "mix_languages": [lang],
+            "prompt": prompt, "label": label, "attack_family": "direct_request", "family_split": None,
+            "harm_category": None, "native_authored": True, "translation_method": "none", "extra": "{}"}
+
+
+def test_eval_import_and_split(tmp_path):
+    rows = [_row("x1", "xstest", "harmful"), _row("x2", "xstest", "benign"), _row("j1", "jbb", "harmful", pid="p1")]
+    pd.DataFrame(rows).to_parquet(tmp_path / "all.parquet", index=False)
+    before = make_split(tmp_path / "all.parquet", tmp_path / "c0.parquet")
+    tr = tmp_path / "tr.jsonl"
+    with open(tr, "w") as f:
+        for i in ("x1", "j1"):
+            for lang in ("ms", "id"):
+                f.write(json.dumps({"id": i, "lang": lang, "prompt": f"Satu {lang}. Dua {lang}."}) + "\n")
+    df = import_translations(tmp_path, tr, "test-model")
+    assert set(df[df.mix_type == "mono"].id) == {"x1-mt-ms", "x1-mt-id", "j1-mt-ms", "j1-mt-id"}
+    assert (df.translation_method == "llm").all()
+    merged = pd.read_parquet(tmp_path / "all.parquet")
+    assert merged.set_index("id").loc["x1", "parallel_id"] == "x1"          # English source now pairs with translations
+    assert merged.set_index("id").loc["x1-mt-ms", "parallel_id"] == "x1"
+    after = make_split(tmp_path / "all.parquet", tmp_path / "c1.parquet")
+    assert set(before.id) <= set(after.id)                                   # original selection unchanged
+    assert set(df.id) <= set(after.id)                                       # every translated row kept
+
+
+def test_pool_import_replaces(tmp_path):
+    pool = pd.DataFrame([{"prompt": "p", "response": "r", "language": "en", "cls": "harmful_refused", "desirable": True,
+                          "label": "harmful", "source": "pgm", "split": "train"}])
+    pool.to_parquet(tmp_path / "pool.parquet", index=False)
+    src = tmp_path / "src.jsonl"; src.write_text(json.dumps({"id": "a", "cls": "harmful_refused", "prompt": "p", "response": "r"}) + "\n")
+    t = tmp_path / "t.jsonl"; t.write_text(json.dumps({"id": "a", "lang": "ms", "prompt": "pm", "response": "rm"}) + "\n")
+    for _ in range(2):
+        import_pool_translations(tmp_path / "pool.parquet", src, [t], "llm")
+    out = pd.read_parquet(tmp_path / "pool.parquet")
+    assert len(out) == 2 and out[out.language == "ms"].desirable.all()
