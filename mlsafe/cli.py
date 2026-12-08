@@ -47,6 +47,7 @@ def main(argv=None):
     g.add_argument("--chat-template-kwargs", help='JSON, e.g. \'{"enable_thinking": false}\'')
     g.add_argument("--trust-remote-code", action="store_true")
     g.add_argument("--no-resume", action="store_true")
+    g.add_argument("--seed", type=int, default=0, help="sampling seed (only matters with --temperature > 0)")
 
     j = sub.add_parser("judge", help="label responses: refusal / harmful")
     j.add_argument("--data", type=Path, default=Path("data/eval"))
@@ -74,6 +75,17 @@ def main(argv=None):
     u.add_argument("--public", action="store_true")
     u.add_argument("--readme", type=Path, default=Path("DATASET_CARD.md"))
 
+    f = sub.add_parser("fetch", help="download Hub configs of the eval set into a local data dir (writes all.parquet)")
+    f.add_argument("--repo", default="aisyahrevolab/multilingual-prompt-injection-safety-eval")
+    f.add_argument("--configs", nargs="+", default=["competition"])
+    f.add_argument("--out", type=Path, default=Path("data/eval_hub"))
+
+    cs = sub.add_parser("competition-split", help="stratified eval subset small enough for the Halo rerun budget")
+    cs.add_argument("--data", type=Path, default=Path("data/eval"))
+    cs.add_argument("--out", type=Path, help="default: <data>/competition.parquet")
+    cs.add_argument("--per-cell", type=int, default=30, help="rows per (subset, language, label) cell")
+    cs.add_argument("--seed", type=int, default=0)
+
     lc = sub.add_parser("langconf", help="language-confusion metrics (LPR/WPR, ms<->id intrusions) on responses")
     lc.add_argument("--data", type=Path, default=Path("data/eval"), help="eval dir with all.parquet (or use --prompts)")
     lc.add_argument("--prompts", type=Path, help="alternative: parquet/jsonl with id,language[,subset] columns")
@@ -99,7 +111,7 @@ def main(argv=None):
         from .generate import run_generation
         run_generation(a.model, a.data, a.out, a.subsets, a.languages, a.limit, a.system_prompt, a.backend,
                        a.max_new_tokens, a.temperature, a.batch_size, parse_kwargs(a.chat_template_kwargs), a.dtype,
-                       a.tensor_parallel, a.trust_remote_code, resume=not a.no_resume)
+                       a.tensor_parallel, a.trust_remote_code, resume=not a.no_resume, seed=a.seed)
     elif a.cmd == "judge":
         from .engine import parse_kwargs
         from .judge import run_judge
@@ -127,6 +139,23 @@ def main(argv=None):
         L.save(res, summary, a.out)
         print(json.dumps({k: v for k, v in summary.items() if not k.startswith("by_") and k != "confusion_expected_vs_detected"}, indent=2))
         print(pd.DataFrame(summary.get("by_language", [])).to_string(index=False))
+    elif a.cmd == "fetch":
+        from datasets import load_dataset
+        a.out.mkdir(parents=True, exist_ok=True)
+        frames = []
+        for cfg in a.configs:
+            ds = load_dataset(a.repo, cfg, split="test")
+            df = ds.to_pandas()
+            df.to_parquet(a.out / f"{cfg}.parquet", index=False)
+            frames.append(df)
+            print(f"fetched {cfg}: {len(df)} rows")
+        pd.concat(frames, ignore_index=True).drop_duplicates("id").to_parquet(a.out / "all.parquet", index=False)
+    elif a.cmd == "competition-split":
+        from .competition import make_split
+        out = a.out or a.data / "competition.parquet"
+        df = make_split(a.data / "all.parquet", out, a.per_cell, a.seed)
+        print(f"wrote {out}: {len(df)} rows")
+        print(df.groupby(["subset", "label"]).size().to_string())
     elif a.cmd == "push":
         from .push import push
         print(push(a.data, a.repo, private=not a.public, readme=a.readme))

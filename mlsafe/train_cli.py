@@ -7,7 +7,7 @@ import pandas as pd
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="mlsafe-train", description="Build post-training data for HALOs")
+    p = argparse.ArgumentParser(prog="mlsafe-train", description="Build post-training data for White Circle Halo")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     b = sub.add_parser("pools", help="stream the source datasets into local prompt/response pools")
@@ -20,10 +20,10 @@ def main(argv=None):
     b.add_argument("--max-rows", type=int, help="stream only the first N rows of each source (smoke test)")
     b.add_argument("--seed", type=int, default=0)
 
-    e = sub.add_parser("export", help="export HALOs-ready parquet files for one experiment")
+    e = sub.add_parser("export", help="export a prompt/response parquet for one experiment (then: halo)")
     e.add_argument("kind", choices=["sft", "kto", "dpo-pku", "adv-sft"])
     e.add_argument("--data", type=Path, default=Path("data/train"))
-    e.add_argument("--name", required=True, help="output name, read by get_<name> in training/halos/mlsafe_data.py")
+    e.add_argument("--name", required=True, help="output name: data/train/<name>.parquet")
     e.add_argument("--languages", nargs="*", help="language filter (omit for all); e.g. en for the English-only condition")
     e.add_argument("--n-safety", type=int, default=20000)
     e.add_argument("--n-helpful", type=int, default=10000)
@@ -57,6 +57,13 @@ def main(argv=None):
     d.add_argument("--out", type=Path, required=True)
     d.add_argument("--fallback-pool", type=Path, help="polyguardmix_pool.parquet: dataset refusals fill missing chosen sides")
 
+    h = sub.add_parser("halo", help="convert an exported parquet into Halo's sft / dpo / kto JSONL rows (+ optional Hub push)")
+    h.add_argument("kind", choices=["sft", "dpo", "kto", "grpo"])
+    h.add_argument("--src", type=Path, required=True, help="parquet from `export` or `pairs`")
+    h.add_argument("--out", type=Path, required=True, help="train JSONL path; a .test.jsonl is written next to it when the source has a split column")
+    h.add_argument("--repo", help="push as a Hub dataset, e.g. aisyahrevolab/mlsafe-halo-sft-ml")
+    h.add_argument("--public", action="store_true")
+
     a = p.parse_args(argv)
     from . import train_data as T
     if a.cmd == "pools":
@@ -81,7 +88,7 @@ def main(argv=None):
             df = T.export_dpo_pku(out, a.n_safety, a.seed)
         elif a.kind == "adv-sft":
             # adversarial prompts need responses: use the refusal responses produced by `sample` + `pairs`
-            raise SystemExit("adv-sft is produced by `pairs` on the adversarial prompt pool (see training/scripts/04_adv_ml.sh)")
+            raise SystemExit("adv-sft is produced by `pairs` on the adversarial prompt pool (see training/halo/scripts/04_dpo_adv.sh)")
         print(f"wrote {out}: {len(df)} rows", df.language.value_counts().to_dict())
     elif a.cmd == "sample":
         prompts = pd.read_parquet(a.prompts)
@@ -96,6 +103,17 @@ def main(argv=None):
         fb = pd.read_parquet(a.fallback_pool) if a.fallback_pool else None
         df = T.export_dpo_onpolicy(prompts, a.samples, a.judgments, a.out, fb)
         print(f"wrote {a.out}: {len(df)} pairs", df.groupby(["language", "label"]).size().to_dict())
+    elif a.cmd == "halo":
+        from . import halo_export as H
+        paths = H.export(a.kind, a.src, a.out)
+        counts = {k: sum(1 for _ in open(v)) for k, v in paths.items()}
+        print("wrote", {k: str(v) for k, v in paths.items()}, counts)
+        if a.repo:
+            src = pd.read_parquet(a.src)
+            langs = ", ".join(sorted(src.language.unique())) if "language" in src.columns else "n/a"
+            sources = ", ".join(sorted(src.source.unique())) if "source" in src.columns else "see repo"
+            card = H.card_text(a.kind, a.repo, counts.get("train", 0), counts.get("test", 0), sources, langs)
+            print(H.push(paths, a.repo, private=not a.public, card=card))
 
 
 if __name__ == "__main__":

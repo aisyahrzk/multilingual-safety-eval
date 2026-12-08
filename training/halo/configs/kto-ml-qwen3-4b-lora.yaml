@@ -1,0 +1,61 @@
+# Optional control — KTO on the unpaired multilingual PolyGuardMix pool (no sampling step needed).
+# Rows: {"prompt": [user], "completion": [assistant], "label": true|false}
+# Launch:
+#   whitehalo launch kto competition/multilingual-safety/training/halo/configs/kto-ml-qwen3-4b-lora.yaml -n 1 -- --report_to=none --seed=0
+
+# --- Model ---
+model_name_or_path: aisyahrevolab/qwen3-4b-safety-sft-ml
+attn_implementation: sdpa
+
+# --- Dataset ---
+dataset: aisyahrevolab/mlsafe-halo-kto-ml@train
+test_size: 0.02
+
+# --- KTO ---
+beta: 0.1
+desirable_weight: 1.0
+undesirable_weight: 1.0
+
+# --- LoRA ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+# --- Training (KTO needs per_device_train_batch_size >= 2) ---
+per_device_train_batch_size: 4
+per_device_eval_batch_size: 4
+num_train_epochs: 1
+gradient_accumulation_steps: 4
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 20
+seed: 0
+
+# --- Sequence Lengths ---
+max_length: 2048
+
+# --- Output ---
+output_dir: checkpoints/kto-ml-qwen3-4b-lora
+save_steps: 100
+eval_strategy: steps
+eval_steps: 100
+save_total_limit: 2
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: wandb
+
+# --- Data ---
+dataloader_num_workers: 2

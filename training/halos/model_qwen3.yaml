@@ -1,7 +1,0 @@
-defaults:
-  - base_model
-name_or_path: Qwen/Qwen3-8B
-block_name: Qwen3DecoderLayer
-attn_implementation: flash_attention_2
-max_length: 2048
-max_prompt_length: 1024

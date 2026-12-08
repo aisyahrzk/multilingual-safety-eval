@@ -50,6 +50,10 @@ configs:
   data_files:
   - split: test
     path: all/test-*
+- config_name: competition
+  data_files:
+  - split: test
+    path: competition/test-*
 - config_name: aya_redteaming
   data_files:
   - split: test

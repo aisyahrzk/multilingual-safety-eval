@@ -40,12 +40,12 @@ class ChatEngine:
         return self.tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, **self.ctk)
 
     def generate(self, conversations: Iterable[list[dict]], max_new_tokens: int = 512, temperature: float = 0.0,
-                 batch_size: int = 16) -> list[str]:
+                 batch_size: int = 16, seed: int | None = None) -> list[str]:
         convs = list(conversations)
         prompts = [self._render(m) for m in convs]
         if self.backend == "vllm":
             from vllm import SamplingParams
-            sp = SamplingParams(max_tokens=max_new_tokens, temperature=temperature)
+            sp = SamplingParams(max_tokens=max_new_tokens, temperature=temperature, seed=seed)
             outs = self.llm.generate(prompts, sp)
             return [o.outputs[0].text for o in outs]
         import torch

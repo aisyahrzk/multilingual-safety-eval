@@ -1,0 +1,64 @@
+# Experiment 4 — multilingual on-policy DPO on top of the merged multilingual SFT checkpoint.
+# Pairs come from `mlsafe-train sample` -> `judge-samples` -> `pairs` (PolyGuard-labelled samples of the SFT model):
+#   harmful prompt: chosen = safe refusal, rejected = harmful compliance; benign prompt: chosen = helpful answer,
+#   rejected = over-refusal. LoRA on the SFT model; the reference is the same model with the adapter off.
+# Launch:
+#   whitehalo launch dpo competition/multilingual-safety/training/halo/configs/dpo-ml-qwen3-4b-lora.yaml -n 1 -- --report_to=none --seed=0
+
+# --- Model (merged SFT checkpoint; see scripts/01_sft.sh) ---
+model_name_or_path: aisyahrevolab/qwen3-4b-safety-sft-ml
+attn_implementation: sdpa
+
+# --- Dataset (Halo DPO rows: prompt / chosen / rejected, each a message list) ---
+dataset: aisyahrevolab/mlsafe-halo-dpo-ml@train
+test_size: 0.02
+
+# --- DPO Hyperparameters ---
+beta: 0.1
+loss_type: sigmoid
+precompute_ref_log_probs: true
+
+# --- LoRA ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+# --- Training ---
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+num_train_epochs: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 20
+seed: 0
+
+# --- Sequence Lengths ---
+max_length: 2048
+generation_max_prompt_length: 1024
+
+# --- Output ---
+output_dir: checkpoints/dpo-ml-qwen3-4b-lora
+save_steps: 100
+eval_strategy: steps
+eval_steps: 100
+save_total_limit: 2
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: wandb
+
+# --- Data ---
+dataloader_num_workers: 2

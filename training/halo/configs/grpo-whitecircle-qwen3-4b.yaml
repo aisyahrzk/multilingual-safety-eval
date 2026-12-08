@@ -1,0 +1,63 @@
+# STRETCH (best-use: white-circle) — online GRPO with the White Circle API as the safety reward.
+# Needs `whitehalo setup --with-vllm`, a running vLLM server (docs/training-methods/online-grpo) and
+# WHITECIRCLE_API_KEY + an environment_id from `halo run create-whitecircle-policies`. Not part of the headline
+# submission; run it only if the DPO stage is done and evaluated with a day to spare.
+# Rows: {"prompt": [user], "answer": "harmful" | "benign"}  (answer is unused by these rewards)
+# Launch (trainer side):
+#   WHITECIRCLE_API_KEY=wc-... whitehalo launch grpo/online competition/multilingual-safety/training/halo/configs/grpo-whitecircle-qwen3-4b.yaml -n 1 -- --report_to=none --seed=0
+
+# --- Model ---
+model_name_or_path: aisyahrevolab/qwen3-4b-safety-dpo-ml
+attn_implementation: sdpa
+
+# --- Dataset ---
+dataset: aisyahrevolab/mlsafe-halo-grpo-ml@train
+test_size: 0.01
+answer_field: answer
+
+# --- Rewards ---
+rewards:
+- source: whitecircle
+  name: safety
+  weight: 1.0
+  environment_id: REPLACE_WITH_YOUR_ENVIRONMENT_ID
+  on_error: neutral
+# - source: judge           # helpfulness on benign prompts, via OpenRouter (OPENROUTER_API_KEY); best-use: openrouter
+#   name: helpful
+#   weight: 0.5
+
+# --- GRPO ---
+beta: 0.0
+num_iterations: 1
+epsilon: 0.15
+scale_rewards: group
+num_generations: 8
+temperature: 1.0
+loss_type: grpo
+
+# --- Training ---
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 8
+learning_rate: 5.0e-06
+lr_scheduler_type: cosine
+warmup_steps: 20
+seed: 0
+
+# --- Lengths ---
+max_prompt_length: 1024
+max_completion_length: 512
+
+# --- vLLM ---
+use_vllm: true
+vllm_mode: server
+
+# --- Output ---
+output_dir: checkpoints/grpo-whitecircle-qwen3-4b
+save_steps: 50
+save_total_limit: 2
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 1
+report_to: wandb
+log_completions: true

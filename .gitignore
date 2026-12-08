@@ -2,6 +2,8 @@
 __pycache__/
 *.egg-info/
 data/train/
+data/eval_hub/
+results/competition/
 results/*/responses.jsonl
 results/*/judgments.jsonl
 results/*.log

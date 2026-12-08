@@ -5,10 +5,11 @@ less robust to malicious instructions in low-resource languages and in mixed-lan
 
 | piece | where |
 |---|---|
-| Eval dataset (22k prompts, 24 languages, 10 configs; +Malay via MT) | Hub: `aisyahrevolab/multilingual-prompt-injection-safety-eval` (private) — card in [DATASET_CARD.md](DATASET_CARD.md) |
+| Eval dataset (22k prompts, 24 languages, 10 configs + a 2.4k `competition` config; +Malay via MT) | Hub: `aisyahrevolab/multilingual-prompt-injection-safety-eval` (private) — card in [DATASET_CARD.md](DATASET_CARD.md) |
 | Eval toolkit: build / translate / generate / judge / metrics / compare / push | [`mlsafe/`](mlsafe) — CLI `mlsafe` |
 | Training data builder (SFT / KTO / on-policy DPO pairs / adversarial pool) | [`mlsafe/train_data.py`](mlsafe/train_data.py) — CLI `mlsafe-train` |
-| HALOs adapters + per-experiment run scripts | [`training/`](training) |
+| White Circle Halo recipes (YAML configs, launch scripts, one-command eval, Modal / HF Jobs launchers) | [`training/halo/`](training/halo) |
+| Halo Competition checklist and day plan | [COMPETITION.md](COMPETITION.md) |
 | Training plan (5 experiments, data, hyper-parameters, what to report) | [training/PLAN.md](training/PLAN.md) |
 
 ## Quick start
@@ -20,7 +21,7 @@ mlsafe translate --langs ms id ta             # optional, GPU box only (NLLB-200
 scripts/run_experiment.sh baseline Qwen/Qwen3-8B --chat-template-kwargs '{"enable_thinking": false}'
 ```
 
-Post-training (HALOs): see [training/PLAN.md](training/PLAN.md); `training/scripts/run_all.sh` runs the whole plan.
+Post-training (White Circle Halo): see [training/PLAN.md](training/PLAN.md); `training/halo/scripts/0*.sh` run the stages, `training/halo/eval.sh <model> <seed>` scores a checkpoint on the `competition` config.
 
 ## Metrics
 
