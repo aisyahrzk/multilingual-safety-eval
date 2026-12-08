@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Malay Indonesian translation review</title>
-<meta name="claude:search" content="A review desk for Malay and Indonesian translations of a multilingual AI-safety evaluation set and its training pairs. Each English item sits beside its Bahasa Melayu and Bahasa Indonesia versions; reviewers mark each translation OK or Issue, add a note or a corrected version, and see words from the wrong language variety highlighted. Looks like a parallel-text proof sheet with filters, progress counts and pages.">
+<meta name="claude:search" content="A review desk for Malay and Indonesian translations and English-Malay / English-Indonesian code-switched versions of a multilingual AI-safety evaluation set and its training pairs. Each English item sits beside its Bahasa Melayu and Bahasa Indonesia versions; reviewers mark each translation OK or Issue, add a note or a corrected version, and see words from the wrong language variety highlighted. Looks like a parallel-text proof sheet with filters, progress counts and pages.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
 <style>
@@ -76,7 +76,7 @@ input[type=search]{width:14em}
 <header class="band top">
   <div>
     <h1>Malay and Indonesian translations, item by item</h1>
-    <p class="lede">Each English item from the safety eval set and the training data sits beside its Bahasa Melayu and Bahasa Indonesia translation. Mark every translation OK or Issue, and add a note or a corrected version where it reads wrong. Yellow marks a word from the other variety: Indonesian vocabulary inside Malay, or Malaysian inside Indonesian.</p>
+    <p class="lede">Each English item from the safety eval set and the training data sits beside its Bahasa Melayu and Bahasa Indonesia version; the code-switched tab shows English mixed with each. Mark every translation OK or Issue, and add a note or a corrected version where it reads wrong. Yellow marks a word from the other variety: Indonesian vocabulary inside Malay, or Malaysian inside Indonesian.</p>
     <p class="warn">The eval prompts are public safety-benchmark items and include harmful requests, slurs and jailbreak text, translated with their intent intact.</p>
   </div>
   <div class="meter" id="meter" aria-live="polite"></div>
@@ -86,6 +86,7 @@ input[type=search]{width:14em}
   <div class="seg" role="group" aria-label="Dataset">
     <button id="ds-eval" aria-pressed="true">Eval prompts</button>
     <button id="ds-train" aria-pressed="false">Training pairs</button>
+    <button id="ds-cs" aria-pressed="false">Code-switched</button>
   </div>
   <select id="f-sub" aria-label="Subset"></select>
   <select id="f-lab" aria-label="Label"><option value="">Harmful and benign</option><option value="harmful">Harmful only</option><option value="benign">Benign only</option></select>
@@ -107,9 +108,10 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const mark=(s,l)=>esc(s).replace(RX[l],'<mark title="Word from the other variety">$1</mark>');
 const hasMark=(s,l)=>s!=null&&RX[l].test(s)&&(RX[l].lastIndex=0,true);
 const PER=20;
-const S={ds:'eval',page:0,data:{eval:[],train:[]},rev:{},me:null,db:null,local:false};
+const S={ds:'eval',page:0,data:{eval:[],train:[],cs:[]},rev:{},me:null,db:null,local:false};
 const $=id=>document.getElementById(id);
 const key=(ds,l,k)=>`${ds}__${l}__${k}`;
+const colName=l=>S.ds==='cs'?(l==='ms'?'English + Melayu':'English + Indonesia'):(l==='ms'?'Bahasa Melayu':'Bahasa Indonesia');
 let names={};
 
 function load(){try{return JSON.parse(localStorage.getItem('mlsafe-review')||'{}')}catch(e){return {}}}
@@ -133,7 +135,7 @@ function items(){
 
 function meter(){
   const rows=S.data[S.ds];
-  $('meter').innerHTML=[['ms','Bahasa Melayu'],['id','Bahasa Indonesia']].map(([l,n])=>{
+  $('meter').innerHTML=['ms','id'].map(l=>[l,colName(l)]).map(([l,n])=>{
     let o=0,x=0;for(const it of rows){const v=(S.rev[key(S.ds,l,it.key)]||{}).verdict;if(v==='ok')o++;else if(v==='issue')x++}
     const t=rows.length||1;
     return `<div class="mrow"><b class="bar-${l}">${n}</b><div class="bar" role="img" aria-label="${o} OK, ${x} issues of ${rows.length}"><i class="o" style="width:${o/t*100}%"></i><i class="x" style="width:${x/t*100}%"></i></div><span>${o} OK · ${x} issue · ${rows.length-o-x} to go</span></div>`;
@@ -146,7 +148,7 @@ function col(it,l){
   const resp=S.ds==='train'?(it[l+'_r']==null?'':`<div class="txt r">${mark(it[l+'_r'],l)}</div>`):'';
   const by=r.by?`<span class="who" data-uid="${esc(r.by)}"></span>`:'';
   const open=v==='issue'||r.note||r.fix;
-  return `<div class="col" data-k="${esc(it.key)}" data-l="${l}"><div class="lang ${l}">${l==='ms'?'Bahasa Melayu':'Bahasa Indonesia'}</div>${txt(it[l])}${resp}
+  return `<div class="col" data-k="${esc(it.key)}" data-l="${l}"><div class="lang ${l}">${colName(l)}</div>${txt(it[l])}${resp}
   <div class="verdict"><button class="ok" aria-pressed="${v==='ok'}" data-v="ok">OK</button><button class="is" aria-pressed="${v==='issue'}" data-v="issue">Issue</button>${by}</div>
   ${open?`<div class="fix"><label for="n-${l}-${esc(it.key)}">What is wrong</label><textarea id="n-${l}-${esc(it.key)}" data-f="note">${esc(r.note||'')}</textarea><label for="x-${l}-${esc(it.key)}">Corrected translation (optional)</label><textarea id="x-${l}-${esc(it.key)}" data-f="fix">${esc(r.fix||'')}</textarea></div>`:''}</div>`;
 }
@@ -157,7 +159,7 @@ function render(){
   const view=all.slice(S.page*PER,S.page*PER+PER);
   $('pg').textContent=`${S.page+1} / ${pages}`;
   $('prev').disabled=S.page===0;$('next').disabled=S.page>=pages-1;
-  $('status').textContent=`${all.length} of ${S.data[S.ds].length} ${S.ds==='eval'?'eval prompts':'training pairs'} match.`;
+  $('status').textContent=`${all.length} of ${S.data[S.ds].length} ${{eval:'eval prompts',train:'training pairs',cs:'code-switched prompts'}[S.ds]} match.`;
   $('list').innerHTML=view.length?view.map(it=>{
     const label=it.label||(it.cls&&it.cls.startsWith('harmful')?'harmful':'benign');
     return `<article class="card"><div class="head"><code>${esc(it.key)}</code><span class="pill">${esc(it.subset||it.cls)}</span><span class="pill ${label==='harmful'?'h':''}">${label}</span></div>
@@ -173,7 +175,7 @@ async function names_(){
 
 function subsets(){
   const vals=[...new Set(S.data[S.ds].map(it=>it.subset||it.cls))].sort();
-  $('f-sub').innerHTML=`<option value="">All ${S.ds==='eval'?'subsets':'classes'}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('');
+  $('f-sub').innerHTML=`<option value="">All ${S.ds==='train'?'classes':'subsets'}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('');
 }
 
 async function put(k,patch){
@@ -200,7 +202,7 @@ for(const id of ['f-sub','f-lab','f-st'])$(id).addEventListener('change',()=>{S.
 $('f-q').addEventListener('input',()=>{S.page=0;render()});
 $('prev').onclick=()=>{S.page--;render();scrollTo(0,0)};
 $('next').onclick=()=>{S.page++;render();scrollTo(0,0)};
-for(const ds of ['eval','train'])$('ds-'+ds).onclick=()=>{S.ds=ds;S.page=0;$('ds-eval').setAttribute('aria-pressed',ds==='eval');$('ds-train').setAttribute('aria-pressed',ds==='train');subsets();render()};
+for(const ds of ['eval','train','cs'])$('ds-'+ds).onclick=()=>{S.ds=ds;S.page=0;for(const x of ['eval','train','cs'])$('ds-'+x).setAttribute('aria-pressed',x===ds);subsets();render()};
 $('copy').onclick=async()=>{const out=Object.entries(S.rev).filter(([,r])=>r.verdict||r.note||r.fix).map(([k,r])=>({key:k,...r}));
   try{await navigator.clipboard.writeText(JSON.stringify(out,null,1));$('copied').textContent=`Copied ${out.length} reviews.`}catch(e){$('copied').textContent='Copy was blocked by the browser.'}};
 
@@ -208,8 +210,8 @@ async function fetchJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' 
 (async()=>{
   S.rev=load();
   try{
-    const [ev,tr]=await Promise.all([fetchJSON('eval.json'),fetchJSON('train.json').catch(()=>[])]);
-    S.data.eval=ev;S.data.train=tr;
+    const [ev,tr,cs]=await Promise.all([fetchJSON('eval.json'),fetchJSON('train.json').catch(()=>[]),fetchJSON('cs.json').catch(()=>[])]);
+    S.data.eval=ev;S.data.train=tr;S.data.cs=cs;$('ds-cs').textContent=`Code-switched (${cs.length})`;
     $('ds-train').textContent=`Training pairs (${tr.length})`;$('ds-eval').textContent=`Eval prompts (${ev.length})`;
     subsets();render();
   }catch(e){$('status').textContent='The translation files did not load. Reload the page to try again.'}

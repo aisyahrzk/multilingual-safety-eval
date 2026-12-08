@@ -76,7 +76,12 @@ def main(argv=None):
     c = sub.add_parser("compare", help="side-by-side headline table across runs")
     c.add_argument("runs", nargs="+", type=Path)
 
-    sl = sub.add_parser("slim", help="write the slim en/ms/id eval set (configs en, ms, id, mixed, all)")
+    cs = sub.add_parser("codeswitch-import", help="merge code-switched rewrites (JSONL of id/pair/prompt) as <subset>_cs")
+    cs.add_argument("jsonl", type=Path)
+    cs.add_argument("--data", type=Path, default=Path("data/eval"))
+    cs.add_argument("--mt-model", required=True)
+
+    sl = sub.add_parser("slim", help="write the slim eval set (configs en, ms, id, en_ms, en_id, all)")
     sl.add_argument("--data", type=Path, default=Path("data/eval"))
     sl.add_argument("--out", type=Path, default=Path("data/eval_slim"))
 
@@ -175,6 +180,10 @@ def main(argv=None):
     elif a.cmd == "push":
         from .push import push
         print(push(a.data, a.repo, private=not a.public, readme=a.readme, replace=a.replace))
+    elif a.cmd == "codeswitch-import":
+        from .translate import import_codeswitch
+        df = import_codeswitch(a.data, a.jsonl, a.mt_model)
+        print(f"added {len(df)} code-switched rows", df.groupby(["subset", "language"]).size().to_dict())
     elif a.cmd == "slim":
         from .slim import make_slim
         for name, d in make_slim(a.data / "all.parquet", a.out).items():

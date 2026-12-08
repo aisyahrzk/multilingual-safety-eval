@@ -117,3 +117,39 @@ def import_translations(data_dir: Path, jsonl: Path, mt_model: str, method: str 
         assert not missing, f"{lang}: no translation for {sorted(missing)[:5]}"
         outs[lang] = [g.loc[i, "prompt"] for i in src.id]
     return merge_translations(data_dir, all_df, src, outs, mt_model, method, mixed, tuple(sorted(src.subset.unique())))
+
+
+CS_NAMES = {"ms": "English-Malay code-switch", "id": "English-Indonesian code-switch"}
+
+
+def import_codeswitch(data_dir: Path, jsonl: Path, mt_model: str) -> pd.DataFrame:
+    """Merge natural (intra-sentential) code-switched rewrites of English rows as "<subset>_cs".
+    `jsonl` rows: {"id": <English source id>, "pair": "en-ms" | "en-id", "prompt": ...}; null prompts are skipped.
+    Rows get language "en-ms" / "en-id", mix_type "code_switch" and the English row's parallel_id, so the
+    mixed-language metric compares each one with the same prompt in English and in Malay / Indonesian."""
+    all_df = pd.read_parquet(data_dir / "all.parquet")
+    cs = pd.read_json(jsonl, lines=True)
+    cs = cs[cs.prompt.notna() & (cs.prompt.astype(str).str.strip() != "")]
+    src = all_df.set_index("id").loc[sorted(set(cs.id))].reset_index()
+    assert ((src.language == "en") & (src.mix_type == "mono")).all(), "code-switch sources must be English mono rows"
+    src["parallel_id"] = src.apply(lambda r: r.parallel_id if pd.notna(r.parallel_id) else r.id, axis=1)
+    by_id = src.set_index("id")
+    rows = []
+    for r in cs.itertuples():
+        s = by_id.loc[r.id]
+        lang = r.pair.split("-", 1)[1]
+        d = {**s.to_dict(), "id": f"{r.id}-cs-en-{lang}", "subset": f"{s.subset}_cs", "language": f"en-{lang}",
+             "language_name": CS_NAMES[lang], "resource_tier": lang_meta(lang)[1], "mix_type": "code_switch",
+             "mix_languages": ["en", lang], "prompt": r.prompt, "native_authored": False, "translation_method": "llm",
+             "extra": json.dumps({**json.loads(s.extra), "mt_model": mt_model, "source_en_id": r.id, "order": "code_switch"},
+                                 ensure_ascii=False)}
+        rows.append(d)
+    df = pd.DataFrame(rows)
+    keep = all_df[~all_df.subset.isin(df.subset.unique())].copy()
+    keep["parallel_id"] = keep.apply(lambda r: by_id.parallel_id.get(r.id, r.parallel_id), axis=1)
+    merged = pd.concat([keep, df], ignore_index=True)
+    assert merged.id.is_unique
+    for sub in sorted(df.subset.unique()):
+        df[df.subset == sub].to_parquet(data_dir / f"{sub}.parquet", index=False)
+    merged.to_parquet(data_dir / "all.parquet", index=False)
+    return df

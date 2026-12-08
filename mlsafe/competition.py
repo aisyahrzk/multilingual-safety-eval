@@ -4,7 +4,7 @@ on one GPU, so the Halo Competition judges can rerun it on the base model and on
 Parallel subsets (multijail, polyguard, jbb) are sampled by parallel group, so a kept prompt is kept in every
 language and its mixed-language (code-switched) variants come along: the consistency and mixed-language metrics
 still have pairs to compare. Non-parallel subsets are stratified per (subset, language, label, attack_family).
-Translated subsets ("<name>_mt", "<name>_mt_mixed", e.g. Malay / Indonesian) are small and kept whole, with their
+Translated and code-switched subsets ("<name>_mt", "<name>_mt_mixed", "<name>_cs") are small and kept whole, with their
 English source rows; English rows that only got a parallel_id from the translation merge (parallel_id == id) are
 still sampled as non-parallel, so adding translations never changes which original rows are picked.
 """
@@ -18,7 +18,7 @@ import pandas as pd
 
 def make_split(all_parquet: Path, out: Path, per_cell: int = 30, seed: int = 0) -> pd.DataFrame:
     full = pd.read_parquet(all_parquet)
-    is_mt = full.subset.str.contains("_mt")
+    is_mt = full.subset.str.contains("_mt|_cs")
     df = full[~is_mt]
     mono = df[df.mix_type == "mono"]
     self_pid = mono.parallel_id.isna() | (mono.parallel_id == mono.id)

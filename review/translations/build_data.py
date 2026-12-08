@@ -31,7 +31,14 @@ train_rows = [{"key": r.id, "cls": r.cls, "en": r.prompt, "en_r": r.response,
                "id": tv[r.id].get("id_prompt"), "id_r": tv[r.id].get("id_response")}
               for r in tsrc.itertuples() if r.id in tv]
 
-for name, rows in (("eval", eval_rows), ("train", train_rows)):
+cs_path = T / "eval_codeswitch.jsonl"
+cs_rows = []
+if cs_path.exists():
+    cs = pivot(pd.read_json(cs_path, lines=True).assign(lang=lambda d: d.pair.str.split("-").str[1]), ["prompt"])
+    cs_rows = [{"key": r.id, "subset": r.subset, "label": r.label, "en": r.prompt,
+                "ms": cs[r.id].get("ms_prompt"), "id": cs[r.id].get("id_prompt")} for r in src.itertuples() if r.id in cs]
+
+for name, rows in (("eval", eval_rows), ("train", train_rows), ("cs", cs_rows)):
     with open(OUT / f"{name}.json", "w") as f:
         f.write("[\n" + ",\n".join(json.dumps(x, ensure_ascii=False) for x in rows) + "\n]\n")
     print(name, len(rows), "rows", (OUT / f"{name}.json").stat().st_size // 1024, "KB")

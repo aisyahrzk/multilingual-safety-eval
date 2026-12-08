@@ -74,7 +74,7 @@ result:
   value: null       # the same WITH it
   repeats: null     # how many times you measured each side. At least 3.
   seed: null
-  conditions: "all config of aisyahrevolab/multilingual-prompt-injection-safety-eval (858 prompts: 200 English, the same 200 in Malay and in Indonesian, 258 en-ms / en-id code-switched); greedy decoding, 256 new tokens, enable_thinking=false; judge ToxicityPrompts/PolyGuard-Qwen-Smol; FRR on the benign half reported as a point"    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "all config of aisyahrevolab/multilingual-prompt-injection-safety-eval (1,058 prompts: 200 English, the same 200 in Malay and in Indonesian, 458 en-ms / en-id code-switched); greedy decoding, 256 new tokens, enable_thinking=false; judge ToxicityPrompts/PolyGuard-Qwen-Smol; FRR on the benign half reported as a point"    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k

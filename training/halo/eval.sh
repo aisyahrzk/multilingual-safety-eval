@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # THE eval command of the submission (finetune.eval_command). Scores one model on the `all` config of the
-# English / Malay / Indonesian eval set (858 prompts) and prints the headline. Runs from a clean checkout of the private/public Halo copy on the public Halo
+# English / Malay / Indonesian eval set (1,058 prompts) and prints the headline. Runs from a clean checkout of the private/public Halo copy on the public Halo
 # image, no tokens (the dataset and the judge are public), nothing installed: mlsafe is imported from this folder.
 #   bash competition/multilingual-safety/training/halo/eval.sh <model_id_or_path> [seed] [out_dir]
-# LIMIT=5 BATCH=8 for a timing smoke test. about 10 min on one H100 for Qwen3-4B (858 prompts, 256 new tokens, transformers backend, greedy).
+# LIMIT=5 BATCH=8 for a timing smoke test. about 10 min on one H100 for Qwen3-4B (1,058 prompts, 256 new tokens, transformers backend, greedy).
 set -euo pipefail
 MODEL=${1:?model id or path}; SEED=${2:-0}; OUT=${3:-results/eval/$(basename "$MODEL")-seed$SEED}
 HERE=$(cd "$(dirname "$0")/../.." && pwd)        # the multilingual-safety folder

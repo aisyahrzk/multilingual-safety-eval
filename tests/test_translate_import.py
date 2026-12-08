@@ -44,3 +44,23 @@ def test_pool_import_replaces(tmp_path):
         import_pool_translations(tmp_path / "pool.parquet", src, [t], "llm")
     out = pd.read_parquet(tmp_path / "pool.parquet")
     assert len(out) == 2 and out[out.language == "ms"].desirable.all()
+
+
+def test_codeswitch_import_and_slim(tmp_path):
+    from mlsafe.slim import make_slim
+    from mlsafe.translate import import_codeswitch
+    rows = [_row("x1", "xstest", "harmful"), _row("x2", "xstest", "benign")]
+    pd.DataFrame(rows).to_parquet(tmp_path / "all.parquet", index=False)
+    tr = tmp_path / "tr.jsonl"
+    tr.write_text("".join(json.dumps({"id": i, "lang": l, "prompt": f"{i} {l}."}) + "\n" for i in ("x1", "x2") for l in ("ms", "id")))
+    import_translations(tmp_path, tr, "m")
+    cs = tmp_path / "cs.jsonl"
+    lines = [{"id": i, "pair": p, "prompt": f"{i} mix {p}"} for i in ("x1", "x2") for p in ("en-ms", "en-id")]
+    lines.append({"id": "x1", "pair": "en-ms", "prompt": None})          # null rows are skipped
+    cs.write_text("".join(json.dumps(x) + "\n" for x in lines[:3] + lines[4:] + [lines[3]]))
+    df = import_codeswitch(tmp_path, cs, "m")
+    assert set(df.language) == {"en-ms", "en-id"} and (df.mix_type == "code_switch").all()
+    assert set(df.parallel_id) == {"x1", "x2"}
+    out = make_slim(tmp_path / "all.parquet", tmp_path / "slim")
+    assert {k: len(v) for k, v in out.items()} == {"en": 2, "ms": 2, "id": 2, "en_ms": 2, "en_id": 2, "all": 10}
+    assert set(out["all"].subset) == {"xstest"}
